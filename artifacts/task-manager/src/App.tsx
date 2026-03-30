@@ -10,7 +10,8 @@ import Dashboard from "@/pages/dashboard";
 import ProjectsList from "@/pages/projects/index";
 import ProjectDetail from "@/pages/projects/[id]";
 import Resources from "@/pages/resources";
-import Reports from "@/pages/reports";
+import Reports from "@/pages/reports/index";
+import ReportDetail from "@/pages/reports/[id]";
 import Settings from "@/pages/settings";
 
 const queryClient = new QueryClient({
@@ -31,6 +32,7 @@ function Router() {
         <Route path="/projects/:id" component={ProjectDetail} />
         <Route path="/resources" component={Resources} />
         <Route path="/reports" component={Reports} />
+        <Route path="/reports/:id" component={ReportDetail} />
         <Route path="/settings" component={Settings} />
         <Route component={NotFound} />
       </Switch>

@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "wouter";
 import { useGetProjectStatusReport } from "@workspace/api-client-react";
 import { BadgeCustom } from "@/components/ui/badge-custom";
 import { formatDate } from "@/lib/utils";
@@ -11,7 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { FileBarChart2 } from "lucide-react";
+import { FileBarChart2, ChevronRight } from "lucide-react";
 
 export default function Reports() {
   const { data: reports, isLoading } = useGetProjectStatusReport();
@@ -22,7 +23,7 @@ export default function Reports() {
     <div className="space-y-8">
       <div>
         <h1 className="text-3xl font-display font-bold text-foreground">Project Status Reports</h1>
-        <p className="text-muted-foreground mt-1">Detailed performance and variance analysis.</p>
+        <p className="text-muted-foreground mt-1">Detailed performance and variance analysis. Click a project to view its full status report.</p>
       </div>
 
       <Card className="border-border overflow-hidden">
@@ -41,19 +42,24 @@ export default function Reports() {
               <TableHead className="px-6 py-4 font-semibold text-xs uppercase text-muted-foreground text-right">Act. Hours</TableHead>
               <TableHead className="px-6 py-4 font-semibold text-xs uppercase text-muted-foreground text-right">Variance</TableHead>
               <TableHead className="px-6 py-4 font-semibold text-xs uppercase text-muted-foreground">Timeline</TableHead>
+              <TableHead className="px-6 py-4 w-10"></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {reports?.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={8} className="px-6 py-8 text-center text-muted-foreground">
+                <TableCell colSpan={9} className="px-6 py-8 text-center text-muted-foreground">
                   No project reports available.
                 </TableCell>
               </TableRow>
             ) : (
               reports?.map((report) => (
-                <TableRow key={report.projectId}>
-                  <TableCell className="px-6 py-4 font-semibold text-foreground">{report.projectName}</TableCell>
+                <TableRow key={report.projectId} className="cursor-pointer group">
+                  <TableCell className="px-6 py-4">
+                    <Link href={`/reports/${report.projectId}`} className="block">
+                      <span className="font-semibold text-foreground group-hover:text-primary transition-colors">{report.projectName}</span>
+                    </Link>
+                  </TableCell>
                   <TableCell className="px-6 py-4">
                     <BadgeCustom variant="status" value={report.status} />
                   </TableCell>
@@ -80,6 +86,13 @@ export default function Reports() {
                   </TableCell>
                   <TableCell className="px-6 py-4 text-xs text-muted-foreground whitespace-nowrap">
                     {formatDate(report.startDate)} <br/>to {formatDate(report.endDate)}
+                  </TableCell>
+                  <TableCell className="px-6 py-4">
+                    <Link href={`/reports/${report.projectId}`}>
+                      <div className="h-7 w-7 rounded-full bg-background border border-border flex items-center justify-center group-hover:border-primary group-hover:bg-primary/5 transition-all">
+                        <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-primary" />
+                      </div>
+                    </Link>
                   </TableCell>
                 </TableRow>
               ))

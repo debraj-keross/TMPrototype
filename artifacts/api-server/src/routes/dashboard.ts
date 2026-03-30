@@ -198,4 +198,179 @@ router.get("/dashboard/project-status", async (_req, res): Promise<void> => {
   res.json(report);
 });
 
+router.get("/dashboard/project-status/:id", async (req, res): Promise<void> => {
+  const projectId = parseInt(req.params.id);
+  if (isNaN(projectId)) {
+    res.status(400).json({ error: "Invalid project ID" });
+    return;
+  }
+
+  const [project] = await db.select().from(projectsTable).where(eq(projectsTable.id, projectId));
+  if (!project) {
+    res.status(404).json({ error: "Project not found" });
+    return;
+  }
+
+  const epics = await db.select().from(epicsTable).where(eq(epicsTable.projectId, projectId));
+  const epicIds = epics.map(e => e.id);
+
+  let allSprints: any[] = [];
+  if (epicIds.length > 0) {
+    allSprints = await db
+      .select({
+        id: sprintsTable.id,
+        name: sprintsTable.name,
+        startDate: sprintsTable.startDate,
+        endDate: sprintsTable.endDate,
+        epicId: sprintsTable.epicId,
+        epicName: epicsTable.name,
+      })
+      .from(sprintsTable)
+      .innerJoin(epicsTable, eq(sprintsTable.epicId, epicsTable.id))
+      .where(sql`${sprintsTable.epicId} IN (${sql.join(epicIds.map(id => sql`${id}`), sql`, `)})`);
+  }
+
+  const sprintDetails = await Promise.all(
+    allSprints.map(async (sprint) => {
+      const tasks = await db
+        .select({
+          id: tasksTable.id,
+          title: tasksTable.title,
+          status: tasksTable.status,
+          estimatedHours: tasksTable.estimatedHours,
+        })
+        .from(tasksTable)
+        .where(eq(tasksTable.sprintId, sprint.id));
+
+      const totalTasks = tasks.length;
+      const completedTasks = tasks.filter(t => t.status === "completed").length;
+      const progress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+
+      const today = new Date().toISOString().split("T")[0];
+      const isOverdue = sprint.endDate && sprint.endDate < today && progress < 100;
+      let overdueDays = 0;
+      if (isOverdue && sprint.endDate) {
+        const end = new Date(sprint.endDate);
+        const now = new Date(today);
+        overdueDays = Math.ceil((now.getTime() - end.getTime()) / (1000 * 60 * 60 * 24));
+      }
+
+      return {
+        id: sprint.id,
+        name: sprint.name,
+        epicName: sprint.epicName,
+        startDate: sprint.startDate,
+        endDate: sprint.endDate,
+        totalTasks,
+        completedTasks,
+        progress,
+        isOverdue: !!isOverdue,
+        overdueDays,
+      };
+    })
+  );
+
+  const totalTasks = sprintDetails.reduce((sum, s) => sum + s.totalTasks, 0);
+  const completedTasks = sprintDetails.reduce((sum, s) => sum + s.completedTasks, 0);
+  const overallProgress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+
+  const overdueSprints = sprintDetails.filter(s => s.isOverdue);
+  const onTimeSprints = sprintDetails.filter(s => !s.isOverdue);
+
+  let overallStatus: "on_time" | "slight_delay" | "delay" = "on_time";
+  if (overdueSprints.length > 0) {
+    const maxOverdue = Math.max(...overdueSprints.map(s => s.overdueDays));
+    overallStatus = maxOverdue > 14 ? "delay" : "slight_delay";
+  }
+
+  const today = new Date();
+  const dayOfWeek = today.getDay();
+  const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+
+  const currentWeekStart = new Date(today);
+  currentWeekStart.setDate(today.getDate() + mondayOffset);
+  const currentWeekEnd = new Date(currentWeekStart);
+  currentWeekEnd.setDate(currentWeekStart.getDate() + 6);
+
+  const prevWeekStart = new Date(currentWeekStart);
+  prevWeekStart.setDate(currentWeekStart.getDate() - 7);
+  const prevWeekEnd = new Date(currentWeekStart);
+  prevWeekEnd.setDate(currentWeekStart.getDate() - 1);
+
+  const nextWeekStart = new Date(currentWeekEnd);
+  nextWeekStart.setDate(currentWeekEnd.getDate() + 1);
+  const nextWeekEnd = new Date(nextWeekStart);
+  nextWeekEnd.setDate(nextWeekStart.getDate() + 6);
+
+  const fmt = (d: Date) => d.toISOString().split("T")[0];
+
+  const sprintInRange = (s: any, start: Date, end: Date) => {
+    if (!s.startDate && !s.endDate) return false;
+    const sStart = s.startDate ? new Date(s.startDate) : null;
+    const sEnd = s.endDate ? new Date(s.endDate) : null;
+    if (sStart && sEnd) return sStart <= end && sEnd >= start;
+    if (sStart) return sStart >= start && sStart <= end;
+    if (sEnd) return sEnd >= start && sEnd <= end;
+    return false;
+  };
+
+  const currentWeekSprints = sprintDetails.filter(s => sprintInRange(s, currentWeekStart, currentWeekEnd));
+  const previousWeekSprints = sprintDetails.filter(s => sprintInRange(s, prevWeekStart, prevWeekEnd));
+  const upcomingWeekSprints = sprintDetails.filter(s => sprintInRange(s, nextWeekStart, nextWeekEnd));
+
+  const [taskHours] = await db
+    .select({
+      estimated: sql<number>`COALESCE(sum(${tasksTable.estimatedHours}), 0)`,
+    })
+    .from(tasksTable)
+    .innerJoin(sprintsTable, eq(tasksTable.sprintId, sprintsTable.id))
+    .innerJoin(epicsTable, eq(sprintsTable.epicId, epicsTable.id))
+    .where(eq(epicsTable.projectId, projectId));
+
+  const [actualHoursResult] = await db
+    .select({
+      hours: sql<number>`COALESCE(sum(${timeLogsTable.hours}), 0)`,
+    })
+    .from(timeLogsTable)
+    .innerJoin(tasksTable, eq(timeLogsTable.taskId, tasksTable.id))
+    .innerJoin(sprintsTable, eq(tasksTable.sprintId, sprintsTable.id))
+    .innerJoin(epicsTable, eq(sprintsTable.epicId, epicsTable.id))
+    .where(eq(epicsTable.projectId, projectId));
+
+  const summaryMessages: string[] = [];
+  if (onTimeSprints.length === allSprints.length) {
+    summaryMessages.push("All sprint(s) are running on time.");
+  } else {
+    summaryMessages.push(`${overdueSprints.length} sprint(s) are overdue.`);
+  }
+
+  res.json({
+    project: {
+      id: project.id,
+      name: project.name,
+      description: project.description,
+      status: project.status,
+      startDate: project.startDate,
+      endDate: project.endDate,
+    },
+    overallStatus,
+    overallProgress,
+    totalTasks,
+    completedTasks,
+    estimatedHours: Number(taskHours?.estimated ?? 0),
+    actualHours: Number(actualHoursResult?.hours ?? 0),
+    summaryMessages,
+    overdueSprints,
+    currentWeekSprints,
+    previousWeekSprints,
+    upcomingWeekSprints,
+    allSprints: sprintDetails,
+    dateRange: {
+      currentWeek: { start: fmt(currentWeekStart), end: fmt(currentWeekEnd) },
+      previousWeek: { start: fmt(prevWeekStart), end: fmt(prevWeekEnd) },
+      upcomingWeek: { start: fmt(nextWeekStart), end: fmt(nextWeekEnd) },
+    },
+  });
+});
+
 export default router;

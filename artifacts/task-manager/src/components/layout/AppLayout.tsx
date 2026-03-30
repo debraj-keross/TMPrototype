@@ -26,7 +26,7 @@ export function AppLayout({ children }: AppLayoutProps) {
     { name: "Dashboard", href: "/", icon: LayoutDashboard },
     { name: "Projects", href: "/projects", icon: FolderKanban },
     { name: "Resources", href: "/resources", icon: Users },
-    { name: "Reports", href: "/reports", icon: BarChart3 },
+    { name: "Project Status Report", href: "/reports", icon: BarChart3 },
     { name: "Settings", href: "/settings", icon: Settings },
   ];
 
