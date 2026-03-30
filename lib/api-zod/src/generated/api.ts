@@ -625,6 +625,34 @@ export const GetResourceUtilizationResponse = zod.array(
 );
 
 /**
+ * @summary Get resource utilization grouped by project with planned vs actual hours
+ */
+export const GetResourceUtilizationByProjectResponseItem = zod.object({
+  projectId: zod.number(),
+  projectName: zod.string(),
+  status: zod.string(),
+  plannedHours: zod.number(),
+  actualHours: zod.number(),
+  variance: zod.number(),
+  totalTasks: zod.number(),
+  completedTasks: zod.number(),
+  members: zod.array(
+    zod.object({
+      userId: zod.number().nullable(),
+      userName: zod.string(),
+      role: zod.string().nullish(),
+      plannedHours: zod.number(),
+      actualHours: zod.number(),
+      totalTasks: zod.number(),
+      completedTasks: zod.number(),
+    }),
+  ),
+});
+export const GetResourceUtilizationByProjectResponse = zod.array(
+  GetResourceUtilizationByProjectResponseItem,
+);
+
+/**
  * @summary Get project status report
  */
 export const GetProjectStatusReportResponseItem = zod.object({

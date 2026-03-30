@@ -478,6 +478,28 @@ export interface ResourceUtilization {
   projects?: ResourceProjectAllocation[];
 }
 
+export interface ProjectMemberUtilization {
+  userId: number | null;
+  userName: string;
+  role?: string | null;
+  plannedHours: number;
+  actualHours: number;
+  totalTasks: number;
+  completedTasks: number;
+}
+
+export interface ProjectResourceUtilization {
+  projectId: number;
+  projectName: string;
+  status: string;
+  plannedHours: number;
+  actualHours: number;
+  variance: number;
+  totalTasks: number;
+  completedTasks: number;
+  members: ProjectMemberUtilization[];
+}
+
 export interface ProjectStatusReport {
   projectId: number;
   projectName: string;

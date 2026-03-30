@@ -24,6 +24,8 @@ export * from "./epicWithSprints";
 export * from "./healthStatus";
 export * from "./project";
 export * from "./projectDetail";
+export * from "./projectMemberUtilization";
+export * from "./projectResourceUtilization";
 export * from "./projectStats";
 export * from "./projectStatus";
 export * from "./projectStatusReport";

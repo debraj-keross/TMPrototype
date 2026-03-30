@@ -595,6 +595,21 @@ paths:
                 items:
                   $ref: "#/components/schemas/ResourceUtilization"
 
+  /dashboard/resource-utilization-by-project:
+    get:
+      operationId: getResourceUtilizationByProject
+      tags: [dashboard]
+      summary: Get resource utilization grouped by project with planned vs actual hours
+      responses:
+        "200":
+          description: Project-wise resource utilization
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProjectResourceUtilization"
+
   /dashboard/project-status:
     get:
       operationId: getProjectStatusReport
@@ -1253,6 +1268,52 @@ components:
           type: number
         actualHours:
           type: number
+
+    ProjectResourceUtilization:
+      type: object
+      required: [projectId, projectName, status, plannedHours, actualHours, variance, totalTasks, completedTasks, members]
+      properties:
+        projectId:
+          type: integer
+        projectName:
+          type: string
+        status:
+          type: string
+        plannedHours:
+          type: number
+        actualHours:
+          type: number
+        variance:
+          type: number
+        totalTasks:
+          type: integer
+        completedTasks:
+          type: integer
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProjectMemberUtilization"
+
+    ProjectMemberUtilization:
+      type: object
+      required: [userId, userName, plannedHours, actualHours, totalTasks, completedTasks]
+      properties:
+        userId:
+          type: integer
+          nullable: true
+        userName:
+          type: string
+        role:
+          type: string
+          nullable: true
+        plannedHours:
+          type: number
+        actualHours:
+          type: number
+        totalTasks:
+          type: integer
+        completedTasks:
+          type: integer
 
     ProjectStatusReport:
       type: object

@@ -125,6 +125,89 @@ router.get("/dashboard/resource-utilization", async (_req, res): Promise<void> =
   res.json(utilization);
 });
 
+router.get("/dashboard/resource-utilization-by-project", async (_req, res): Promise<void> => {
+  const projects = await db.select().from(projectsTable);
+
+  const result = await Promise.all(
+    projects.map(async (project) => {
+      const [planned] = await db
+        .select({
+          hours: sql<number>`COALESCE(sum(${tasksTable.estimatedHours}), 0)`,
+          totalTasks: sql<number>`count(*)::int`,
+          doneTasks: sql<number>`count(*) filter (where ${tasksTable.status} in ('done', 'completed'))::int`,
+        })
+        .from(tasksTable)
+        .innerJoin(sprintsTable, eq(tasksTable.sprintId, sprintsTable.id))
+        .innerJoin(epicsTable, eq(sprintsTable.epicId, epicsTable.id))
+        .where(eq(epicsTable.projectId, project.id));
+
+      const [actual] = await db
+        .select({
+          hours: sql<number>`COALESCE(sum(${timeLogsTable.hours}), 0)`,
+        })
+        .from(timeLogsTable)
+        .innerJoin(tasksTable, eq(timeLogsTable.taskId, tasksTable.id))
+        .innerJoin(sprintsTable, eq(tasksTable.sprintId, sprintsTable.id))
+        .innerJoin(epicsTable, eq(sprintsTable.epicId, epicsTable.id))
+        .where(eq(epicsTable.projectId, project.id));
+
+      const memberRows = await db
+        .select({
+          userId: tasksTable.ownerId,
+          userName: usersTable.name,
+          role: usersTable.role,
+          estimatedHours: sql<number>`COALESCE(sum(${tasksTable.estimatedHours}), 0)`,
+          totalTasks: sql<number>`count(*)::int`,
+          doneTasks: sql<number>`count(*) filter (where ${tasksTable.status} in ('done', 'completed'))::int`,
+        })
+        .from(tasksTable)
+        .innerJoin(sprintsTable, eq(tasksTable.sprintId, sprintsTable.id))
+        .innerJoin(epicsTable, eq(sprintsTable.epicId, epicsTable.id))
+        .innerJoin(usersTable, eq(tasksTable.ownerId, usersTable.id))
+        .where(eq(epicsTable.projectId, project.id))
+        .groupBy(tasksTable.ownerId, usersTable.name, usersTable.role);
+
+      const memberActualRows = await db
+        .select({
+          userId: timeLogsTable.userId,
+          hours: sql<number>`COALESCE(sum(${timeLogsTable.hours}), 0)`,
+        })
+        .from(timeLogsTable)
+        .innerJoin(tasksTable, eq(timeLogsTable.taskId, tasksTable.id))
+        .innerJoin(sprintsTable, eq(tasksTable.sprintId, sprintsTable.id))
+        .innerJoin(epicsTable, eq(sprintsTable.epicId, epicsTable.id))
+        .where(eq(epicsTable.projectId, project.id))
+        .groupBy(timeLogsTable.userId);
+      const actualMap = new Map(memberActualRows.map(r => [r.userId, Number(r.hours)]));
+
+      const plannedHours = Number(planned?.hours ?? 0);
+      const actualHours = Number(actual?.hours ?? 0);
+
+      return {
+        projectId: project.id,
+        projectName: project.name,
+        status: project.status,
+        plannedHours,
+        actualHours,
+        variance: plannedHours - actualHours,
+        totalTasks: Number(planned?.totalTasks ?? 0),
+        completedTasks: Number(planned?.doneTasks ?? 0),
+        members: memberRows.map(m => ({
+          userId: m.userId,
+          userName: m.userName,
+          role: m.role,
+          plannedHours: Number(m.estimatedHours),
+          actualHours: actualMap.get(m.userId!) ?? 0,
+          totalTasks: Number(m.totalTasks),
+          completedTasks: Number(m.doneTasks),
+        })),
+      };
+    })
+  );
+
+  res.json(result);
+});
+
 router.get("/dashboard/project-status", async (_req, res): Promise<void> => {
   const projects = await db.select().from(projectsTable);
 

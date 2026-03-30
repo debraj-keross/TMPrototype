@@ -28,6 +28,7 @@ import type {
   HealthStatus,
   Project,
   ProjectDetail,
+  ProjectResourceUtilization,
   ProjectStatusReport,
   ResourceUtilization,
   Sprint,
@@ -2625,6 +2626,86 @@ export function useGetResourceUtilization<
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetResourceUtilizationQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get resource utilization grouped by project with planned vs actual hours
+ */
+export const getGetResourceUtilizationByProjectUrl = () => {
+  return `/api/dashboard/resource-utilization-by-project`;
+};
+
+export const getResourceUtilizationByProject = async (
+  options?: RequestInit,
+): Promise<ProjectResourceUtilization[]> => {
+  return customFetch<ProjectResourceUtilization[]>(
+    getGetResourceUtilizationByProjectUrl(),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getGetResourceUtilizationByProjectQueryKey = () => {
+  return [`/api/dashboard/resource-utilization-by-project`] as const;
+};
+
+export const getGetResourceUtilizationByProjectQueryOptions = <
+  TData = Awaited<ReturnType<typeof getResourceUtilizationByProject>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getResourceUtilizationByProject>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetResourceUtilizationByProjectQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getResourceUtilizationByProject>>
+  > = ({ signal }) =>
+    getResourceUtilizationByProject({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getResourceUtilizationByProject>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetResourceUtilizationByProjectQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getResourceUtilizationByProject>>
+>;
+export type GetResourceUtilizationByProjectQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get resource utilization grouped by project with planned vs actual hours
+ */
+
+export function useGetResourceUtilizationByProject<
+  TData = Awaited<ReturnType<typeof getResourceUtilizationByProject>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getResourceUtilizationByProject>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetResourceUtilizationByProjectQueryOptions(options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;
