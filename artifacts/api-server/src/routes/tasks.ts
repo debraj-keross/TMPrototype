@@ -35,6 +35,26 @@ const taskSelectFields = {
   createdAt: tasksTable.createdAt,
 };
 
+router.get("/tasks", async (_req, res): Promise<void> => {
+  const tasks = await db
+    .select(taskSelectFields)
+    .from(tasksTable)
+    .leftJoin(usersTable, eq(tasksTable.ownerId, usersTable.id))
+    .where(and(isNull(tasksTable.projectId), isNull(tasksTable.sprintId)))
+    .orderBy(tasksTable.createdAt);
+  res.json(tasks);
+});
+
+router.post("/tasks", async (req, res): Promise<void> => {
+  const parsed = CreateTaskBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  const [task] = await db.insert(tasksTable).values({ ...parsed.data, projectId: null, sprintId: null }).returning();
+  res.status(201).json({ ...task, actualHours: 0, ownerName: null });
+});
+
 router.get("/projects/:projectId/backlog", async (req, res): Promise<void> => {
   const params = ListBacklogTasksParams.safeParse(req.params);
   if (!params.success) {

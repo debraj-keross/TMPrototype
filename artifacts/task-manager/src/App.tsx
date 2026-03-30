@@ -12,6 +12,7 @@ import ProjectDetail from "@/pages/projects/[id]";
 import Resources from "@/pages/resources";
 import Reports from "@/pages/reports/index";
 import ReportDetail from "@/pages/reports/[id]";
+import MyTasks from "@/pages/my-tasks";
 import Settings from "@/pages/settings";
 
 const queryClient = new QueryClient({
@@ -30,6 +31,7 @@ function Router() {
         <Route path="/" component={Dashboard} />
         <Route path="/projects" component={ProjectsList} />
         <Route path="/projects/:id" component={ProjectDetail} />
+        <Route path="/my-tasks" component={MyTasks} />
         <Route path="/resources" component={Resources} />
         <Route path="/reports" component={Reports} />
         <Route path="/reports/:id" component={ReportDetail} />

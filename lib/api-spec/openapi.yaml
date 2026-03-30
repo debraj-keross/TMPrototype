@@ -288,6 +288,38 @@ paths:
         "204":
           description: Deleted
 
+  /tasks:
+    get:
+      operationId: listStandaloneTasks
+      tags: [tasks]
+      summary: List standalone tasks not assigned to any project
+      responses:
+        "200":
+          description: List of standalone tasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Task"
+    post:
+      operationId: createStandaloneTask
+      tags: [tasks]
+      summary: Create a standalone task
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTask"
+      responses:
+        "201":
+          description: Created standalone task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+
   /projects/{projectId}/backlog:
     get:
       operationId: listBacklogTasks

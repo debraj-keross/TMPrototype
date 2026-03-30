@@ -284,6 +284,47 @@ export const DeleteSprintParams = zod.object({
 });
 
 /**
+ * @summary List standalone tasks not assigned to any project
+ */
+export const ListStandaloneTasksResponseItem = zod.object({
+  id: zod.number(),
+  projectId: zod.number().nullish(),
+  sprintId: zod.number().nullish(),
+  title: zod.string(),
+  description: zod.string().nullish(),
+  type: zod.enum(["task", "bug", "story", "improvement"]),
+  status: zod.enum(["todo", "in_progress", "done", "blocked"]),
+  priority: zod.enum(["low", "medium", "high", "critical"]),
+  ownerId: zod.number().nullish(),
+  ownerName: zod.string().nullish(),
+  estimatedHours: zod.number(),
+  actualHours: zod.number(),
+  startDate: zod.coerce.date().nullish(),
+  endDate: zod.coerce.date().nullish(),
+  plannedDuration: zod.number().nullish(),
+  createdAt: zod.coerce.date(),
+});
+export const ListStandaloneTasksResponse = zod.array(
+  ListStandaloneTasksResponseItem,
+);
+
+/**
+ * @summary Create a standalone task
+ */
+export const CreateStandaloneTaskBody = zod.object({
+  title: zod.string(),
+  description: zod.string().optional(),
+  type: zod.enum(["task", "bug", "story", "improvement"]).optional(),
+  status: zod.enum(["todo", "in_progress", "done", "blocked"]).optional(),
+  priority: zod.enum(["low", "medium", "high", "critical"]).optional(),
+  ownerId: zod.number().optional(),
+  estimatedHours: zod.number().optional(),
+  startDate: zod.coerce.date().optional(),
+  endDate: zod.coerce.date().optional(),
+  plannedDuration: zod.number().optional(),
+});
+
+/**
  * @summary List backlog tasks for a project
  */
 export const ListBacklogTasksParams = zod.object({

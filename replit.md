@@ -47,8 +47,10 @@ A full-stack task management system with 5 primary modules, dark theme, ShadCN U
 2. **Projects** (`/projects`) — Project list and detail views with hierarchical task structure (Epic → Sprint → Task)
    - **Task List View** — Hierarchical expand/collapse tree with full CRUD (create/edit/delete) for all entity levels
    - **Board View** — Kanban board with 4 columns (To Do, In Progress, Done, Blocked)
+   - **Backlog** — Tasks belonging to a project but not yet assigned to any sprint
    - **Search & Filtering** — By keyword, status, priority, type, sprint status
    - **Sprint Management** — Status lifecycle (Planned/Active/Completed/Cancelled), quick actions
+2b. **My Tasks** (`/my-tasks`) — Standalone tasks not associated with any project, with stats cards, filtering, and full CRUD
 3. **Resource Utilization** (`/resources`) — Team capacity tracking, assigned vs actual hours, utilization percentages
 4. **Project Status Reports** (`/reports`) — Executive summary table, detailed report per project (`/reports/:id`) with sprint breakdowns
 5. **Configuration** (`/settings`) — User management with roles (admin, project_manager, team_member, viewer)
@@ -59,7 +61,7 @@ A full-stack task management system with 5 primary modules, dark theme, ShadCN U
 - `projects` — name, description, status, start/end dates
 - `epics` — belongs to project, has ownerId (FK to users)
 - `sprints` — belongs to epic, has status (planned/active/completed/cancelled), start/end dates
-- `tasks` — belongs to sprint, type (task/bug/story/improvement), status (todo/in_progress/done/blocked), priority (low/medium/high/critical), ownerId, estimatedHours, startDate, endDate, plannedDuration
+- `tasks` — nullable projectId (FK to projects), nullable sprintId (FK to sprints); type (task/bug/story/improvement), status (todo/in_progress/done/blocked), priority (low/medium/high/critical), ownerId, estimatedHours, startDate, endDate, plannedDuration. Tasks can be: in a sprint (sprintId set), in a project backlog (projectId set, sprintId null), or standalone (both null)
 - `time_logs` — tracks actual hours logged against tasks by users
 
 ### API Endpoints
@@ -67,6 +69,8 @@ A full-stack task management system with 5 primary modules, dark theme, ShadCN U
 - `/api/projects` — CRUD for projects
 - `/api/projects/:id/epics` — CRUD for epics (with ownerName join)
 - `/api/epics/:id/sprints` — CRUD for sprints (with status management)
+- `/api/tasks` — GET/POST for standalone tasks (no project/sprint)
+- `/api/projects/:projectId/backlog` — GET/POST for project backlog tasks (projectId set, sprintId null)
 - `/api/sprints/:id/tasks` — CRUD for tasks (with type, dates, assignee)
 - `/api/users` — CRUD for users
 - `/api/time-logs` — Create/delete time logs

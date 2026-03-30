@@ -1234,6 +1234,167 @@ export const useDeleteSprint = <
 };
 
 /**
+ * @summary List standalone tasks not assigned to any project
+ */
+export const getListStandaloneTasksUrl = () => {
+  return `/api/tasks`;
+};
+
+export const listStandaloneTasks = async (
+  options?: RequestInit,
+): Promise<Task[]> => {
+  return customFetch<Task[]>(getListStandaloneTasksUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListStandaloneTasksQueryKey = () => {
+  return [`/api/tasks`] as const;
+};
+
+export const getListStandaloneTasksQueryOptions = <
+  TData = Awaited<ReturnType<typeof listStandaloneTasks>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listStandaloneTasks>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListStandaloneTasksQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listStandaloneTasks>>
+  > = ({ signal }) => listStandaloneTasks({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listStandaloneTasks>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListStandaloneTasksQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listStandaloneTasks>>
+>;
+export type ListStandaloneTasksQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List standalone tasks not assigned to any project
+ */
+
+export function useListStandaloneTasks<
+  TData = Awaited<ReturnType<typeof listStandaloneTasks>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listStandaloneTasks>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListStandaloneTasksQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create a standalone task
+ */
+export const getCreateStandaloneTaskUrl = () => {
+  return `/api/tasks`;
+};
+
+export const createStandaloneTask = async (
+  createTask: CreateTask,
+  options?: RequestInit,
+): Promise<Task> => {
+  return customFetch<Task>(getCreateStandaloneTaskUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createTask),
+  });
+};
+
+export const getCreateStandaloneTaskMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createStandaloneTask>>,
+    TError,
+    { data: BodyType<CreateTask> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createStandaloneTask>>,
+  TError,
+  { data: BodyType<CreateTask> },
+  TContext
+> => {
+  const mutationKey = ["createStandaloneTask"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createStandaloneTask>>,
+    { data: BodyType<CreateTask> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createStandaloneTask(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateStandaloneTaskMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createStandaloneTask>>
+>;
+export type CreateStandaloneTaskMutationBody = BodyType<CreateTask>;
+export type CreateStandaloneTaskMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Create a standalone task
+ */
+export const useCreateStandaloneTask = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createStandaloneTask>>,
+    TError,
+    { data: BodyType<CreateTask> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createStandaloneTask>>,
+  TError,
+  { data: BodyType<CreateTask> },
+  TContext
+> => {
+  return useMutation(getCreateStandaloneTaskMutationOptions(options));
+};
+
+/**
  * @summary List backlog tasks for a project
  */
 export const getListBacklogTasksUrl = (projectId: number) => {

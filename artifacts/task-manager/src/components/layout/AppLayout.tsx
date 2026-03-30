@@ -9,7 +9,8 @@ import {
   Settings,
   Bell,
   Search,
-  Menu
+  Menu,
+  ClipboardList,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -25,6 +26,7 @@ export function AppLayout({ children }: AppLayoutProps) {
   const navigation = [
     { name: "Dashboard", href: "/", icon: LayoutDashboard },
     { name: "Projects", href: "/projects", icon: FolderKanban },
+    { name: "My Tasks", href: "/my-tasks", icon: ClipboardList },
     { name: "Resources", href: "/resources", icon: Users },
     { name: "Project Status Report", href: "/reports", icon: BarChart3 },
     { name: "Settings", href: "/settings", icon: Settings },
