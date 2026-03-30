@@ -11,7 +11,8 @@ import type { TaskType } from "./taskType";
 
 export interface Task {
   id: number;
-  sprintId: number;
+  projectId?: number | null;
+  sprintId?: number | null;
   title: string;
   description?: string | null;
   type: TaskType;

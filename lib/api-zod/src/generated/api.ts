@@ -103,6 +103,26 @@ export const GetProjectResponse = zod.object({
     actualHours: zod.number(),
     completionPercentage: zod.number(),
   }),
+  backlog: zod.array(
+    zod.object({
+      id: zod.number(),
+      projectId: zod.number().nullish(),
+      sprintId: zod.number().nullish(),
+      title: zod.string(),
+      description: zod.string().nullish(),
+      type: zod.enum(["task", "bug", "story", "improvement"]),
+      status: zod.enum(["todo", "in_progress", "done", "blocked"]),
+      priority: zod.enum(["low", "medium", "high", "critical"]),
+      ownerId: zod.number().nullish(),
+      ownerName: zod.string().nullish(),
+      estimatedHours: zod.number(),
+      actualHours: zod.number(),
+      startDate: zod.coerce.date().nullish(),
+      endDate: zod.coerce.date().nullish(),
+      plannedDuration: zod.number().nullish(),
+      createdAt: zod.coerce.date(),
+    }),
+  ),
 });
 
 /**
@@ -264,6 +284,53 @@ export const DeleteSprintParams = zod.object({
 });
 
 /**
+ * @summary List backlog tasks for a project
+ */
+export const ListBacklogTasksParams = zod.object({
+  projectId: zod.coerce.number(),
+});
+
+export const ListBacklogTasksResponseItem = zod.object({
+  id: zod.number(),
+  projectId: zod.number().nullish(),
+  sprintId: zod.number().nullish(),
+  title: zod.string(),
+  description: zod.string().nullish(),
+  type: zod.enum(["task", "bug", "story", "improvement"]),
+  status: zod.enum(["todo", "in_progress", "done", "blocked"]),
+  priority: zod.enum(["low", "medium", "high", "critical"]),
+  ownerId: zod.number().nullish(),
+  ownerName: zod.string().nullish(),
+  estimatedHours: zod.number(),
+  actualHours: zod.number(),
+  startDate: zod.coerce.date().nullish(),
+  endDate: zod.coerce.date().nullish(),
+  plannedDuration: zod.number().nullish(),
+  createdAt: zod.coerce.date(),
+});
+export const ListBacklogTasksResponse = zod.array(ListBacklogTasksResponseItem);
+
+/**
+ * @summary Create a backlog task
+ */
+export const CreateBacklogTaskParams = zod.object({
+  projectId: zod.coerce.number(),
+});
+
+export const CreateBacklogTaskBody = zod.object({
+  title: zod.string(),
+  description: zod.string().optional(),
+  type: zod.enum(["task", "bug", "story", "improvement"]).optional(),
+  status: zod.enum(["todo", "in_progress", "done", "blocked"]).optional(),
+  priority: zod.enum(["low", "medium", "high", "critical"]).optional(),
+  ownerId: zod.number().optional(),
+  estimatedHours: zod.number().optional(),
+  startDate: zod.coerce.date().optional(),
+  endDate: zod.coerce.date().optional(),
+  plannedDuration: zod.number().optional(),
+});
+
+/**
  * @summary List tasks for a sprint
  */
 export const ListTasksParams = zod.object({
@@ -272,7 +339,8 @@ export const ListTasksParams = zod.object({
 
 export const ListTasksResponseItem = zod.object({
   id: zod.number(),
-  sprintId: zod.number(),
+  projectId: zod.number().nullish(),
+  sprintId: zod.number().nullish(),
   title: zod.string(),
   description: zod.string().nullish(),
   type: zod.enum(["task", "bug", "story", "improvement"]),
@@ -318,7 +386,8 @@ export const GetTaskParams = zod.object({
 
 export const GetTaskResponse = zod.object({
   id: zod.number(),
-  sprintId: zod.number(),
+  projectId: zod.number().nullish(),
+  sprintId: zod.number().nullish(),
   title: zod.string(),
   description: zod.string().nullish(),
   type: zod.enum(["task", "bug", "story", "improvement"]),
@@ -354,6 +423,7 @@ export const UpdateTaskParams = zod.object({
 });
 
 export const UpdateTaskBody = zod.object({
+  sprintId: zod.number().nullish(),
   title: zod.string().optional(),
   description: zod.string().optional(),
   type: zod.enum(["task", "bug", "story", "improvement"]).optional(),
@@ -368,7 +438,8 @@ export const UpdateTaskBody = zod.object({
 
 export const UpdateTaskResponse = zod.object({
   id: zod.number(),
-  sprintId: zod.number(),
+  projectId: zod.number().nullish(),
+  sprintId: zod.number().nullish(),
   title: zod.string(),
   description: zod.string().nullish(),
   type: zod.enum(["task", "bug", "story", "improvement"]),

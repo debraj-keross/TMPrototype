@@ -6,6 +6,7 @@ import {
   useCreateEpic,
   useCreateSprint,
   useCreateTask,
+  useCreateBacklogTask,
   useUpdateEpic,
   useUpdateSprint,
   useUpdateTask,
@@ -93,6 +94,7 @@ export default function ProjectDetail() {
   const createEpicMutation = useCreateEpic();
   const createSprintMutation = useCreateSprint();
   const createTaskMutation = useCreateTask();
+  const createBacklogTaskMutation = useCreateBacklogTask();
   const updateEpicMutation = useUpdateEpic();
   const updateSprintMutation = useUpdateSprint();
   const updateTaskMutation = useUpdateTask();
@@ -127,8 +129,11 @@ export default function ProjectDetail() {
   const [sprintModal, setSprintModal] = useState<{ isOpen: boolean; epicId: number | null }>({ isOpen: false, epicId: null });
   const [editSprintModal, setEditSprintModal] = useState<{ isOpen: boolean; sprint: any | null }>({ isOpen: false, sprint: null });
   const [taskModal, setTaskModal] = useState<{ isOpen: boolean; sprintId: number | null }>({ isOpen: false, sprintId: null });
+  const [backlogTaskModal, setBacklogTaskModal] = useState(false);
+  const [moveToSprintModal, setMoveToSprintModal] = useState<{ isOpen: boolean; task: any | null }>({ isOpen: false, task: null });
   const [editTaskModal, setEditTaskModal] = useState<{ isOpen: boolean; task: any | null }>({ isOpen: false, task: null });
   const [deleteDialog, setDeleteDialog] = useState<{ isOpen: boolean; type: string; id: number; name: string }>({ isOpen: false, type: "", id: 0, name: "" });
+  const [expandedBacklog, setExpandedBacklog] = useState(true);
 
   const [epicForm, setEpicForm] = useState({ name: "", description: "", ownerId: undefined as number | undefined });
   const [sprintForm, setSprintForm] = useState({ name: "", status: "planned" as SprintStatus, startDate: "", endDate: "" });
@@ -151,6 +156,15 @@ export default function ProjectDetail() {
       )
     );
     return tasks;
+  }, [project]);
+
+  const allSprints = useMemo(() => {
+    if (!project) return [];
+    const sprints: any[] = [];
+    project.epics?.forEach((epic: any) =>
+      epic.sprints?.forEach((sprint: any) => sprints.push({ ...sprint, epicName: epic.name }))
+    );
+    return sprints;
   }, [project]);
 
   const filteredTasks = useMemo(() => {
@@ -213,6 +227,35 @@ export default function ProjectDetail() {
           invalidateProject();
         }
       }
+    );
+  };
+
+  const handleCreateBacklogTask = (e: React.FormEvent) => {
+    e.preventDefault();
+    createBacklogTaskMutation.mutate(
+      { projectId, data: { ...taskForm, ownerId: taskForm.ownerId || undefined, startDate: taskForm.startDate || undefined, endDate: taskForm.endDate || undefined, plannedDuration: taskForm.plannedDuration || undefined } },
+      {
+        onSuccess: () => {
+          setBacklogTaskModal(false);
+          setTaskForm({ title: "", description: "", type: "task", status: "todo", priority: "medium", estimatedHours: 0, ownerId: undefined, startDate: "", endDate: "", plannedDuration: undefined });
+          invalidateProject();
+        }
+      }
+    );
+  };
+
+  const handleMoveToSprint = (sprintId: number) => {
+    if (!moveToSprintModal.task) return;
+    updateTaskMutation.mutate(
+      { id: moveToSprintModal.task.id, data: { sprintId } },
+      { onSuccess: () => { setMoveToSprintModal({ isOpen: false, task: null }); invalidateProject(); } }
+    );
+  };
+
+  const handleMoveToBacklog = (taskId: number) => {
+    updateTaskMutation.mutate(
+      { id: taskId, data: { sprintId: null } },
+      { onSuccess: invalidateProject }
     );
   };
 
@@ -391,14 +434,14 @@ export default function ProjectDetail() {
 
       {activeView === "list" && (
         <div className="space-y-4">
-          {project.epics.length === 0 ? (
+          {project.epics.length === 0 && (
             <Card className="border-dashed border-border">
               <CardContent className="p-8 text-center text-muted-foreground">
                 No epics created yet. Start by breaking down your project into epics.
               </CardContent>
             </Card>
-          ) : (
-            project.epics.map((epic: any) => (
+          )}
+          {project.epics.map((epic: any) => (
               <Card key={epic.id} className="border-border overflow-hidden">
                 <div className="p-4 flex items-center justify-between cursor-pointer hover:bg-secondary/30 transition-colors" onClick={() => toggleEpic(epic.id)}>
                   <div className="flex items-center gap-3">
@@ -506,6 +549,7 @@ export default function ProjectDetail() {
                                             <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover:opacity-100"><MoreHorizontal className="h-3.5 w-3.5" /></Button></DropdownMenuTrigger>
                                             <DropdownMenuContent align="end">
                                               <DropdownMenuItem onClick={() => openEditTask(task)}><Pencil className="h-4 w-4 mr-2" />Edit Task</DropdownMenuItem>
+                                              <DropdownMenuItem onClick={() => handleMoveToBacklog(task.id)}><LayoutList className="h-4 w-4 mr-2" />Move to Backlog</DropdownMenuItem>
                                               <DropdownMenuSeparator />
                                               {task.status !== "todo" && <DropdownMenuItem onClick={() => handleQuickStatusChange(task.id, "todo")}>Set To Do</DropdownMenuItem>}
                                               {task.status !== "in_progress" && <DropdownMenuItem onClick={() => handleQuickStatusChange(task.id, "in_progress")}>Set In Progress</DropdownMenuItem>}
@@ -528,8 +572,79 @@ export default function ProjectDetail() {
                   </div>
                 )}
               </Card>
-            ))
-          )}
+            ))}
+
+          <Card className="border-border border-dashed overflow-hidden">
+            <div className="p-4 flex items-center justify-between cursor-pointer hover:bg-secondary/30 transition-colors" onClick={() => setExpandedBacklog(!expandedBacklog)}>
+              <div className="flex items-center gap-3">
+                {expandedBacklog ? <ChevronDown className="h-5 w-5 text-muted-foreground" /> : <ChevronRight className="h-5 w-5 text-muted-foreground" />}
+                <div className="h-8 w-8 rounded-lg bg-orange-500/10 text-orange-400 flex items-center justify-center">
+                  <LayoutList className="h-4 w-4" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-lg">Backlog</h3>
+                  <p className="text-sm text-muted-foreground">Unassigned tasks not yet in any sprint</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-muted-foreground bg-secondary px-2 py-1 rounded">{project.backlog?.length || 0} tasks</span>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-8"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setTaskForm({ title: "", description: "", type: "task", status: "todo", priority: "medium", estimatedHours: 0, ownerId: undefined, startDate: "", endDate: "", plannedDuration: undefined });
+                    setBacklogTaskModal(true);
+                  }}
+                >
+                  <Plus className="h-4 w-4 mr-1" /> Add Task
+                </Button>
+              </div>
+            </div>
+
+            {expandedBacklog && (
+              <div className="border-t border-border bg-secondary/10 p-4">
+                {!project.backlog || project.backlog.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-4">No backlog tasks. Add tasks here to plan before assigning to sprints.</p>
+                ) : (
+                  <div className="space-y-1">
+                    {project.backlog
+                      .filter((t) => {
+                        if (searchTerm && !t.title.toLowerCase().includes(searchTerm.toLowerCase())) return false;
+                        if (filterStatus !== "all" && t.status !== filterStatus) return false;
+                        if (filterPriority !== "all" && t.priority !== filterPriority) return false;
+                        if (filterType !== "all" && t.type !== filterType) return false;
+                        return true;
+                      })
+                      .map((task) => (
+                        <div key={task.id} className="flex items-center gap-3 px-3 py-2 rounded-md hover:bg-secondary/30 transition-colors group">
+                          <div className="flex items-center gap-2 flex-1 min-w-0">
+                            {typeIcons[task.type as TaskType] || typeIcons.task}
+                            <span className="text-sm font-medium truncate">{task.title}</span>
+                            <BadgeCustom variant="status" value={task.status} className="text-[10px]" />
+                            <BadgeCustom variant="priority" value={task.priority} className="text-[10px]" />
+                          </div>
+                          <div className="flex items-center gap-1 text-xs text-muted-foreground shrink-0">
+                            {task.ownerName && <span className="flex items-center gap-1"><User className="h-3 w-3" />{task.ownerName}</span>}
+                            <span className="flex items-center gap-1"><Clock className="h-3 w-3" />{task.estimatedHours}h</span>
+                          </div>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover:opacity-100"><MoreHorizontal className="h-3.5 w-3.5" /></Button></DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem onClick={() => openEditTask(task)}><Pencil className="h-4 w-4 mr-2" />Edit Task</DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => setMoveToSprintModal({ isOpen: true, task })}><Play className="h-4 w-4 mr-2" />Move to Sprint</DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem className="text-destructive" onClick={() => setDeleteDialog({ isOpen: true, type: "task", id: task.id, name: task.title })}><Trash2 className="h-4 w-4 mr-2" />Delete Task</DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </div>
+                      ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </Card>
         </div>
       )}
 
@@ -1046,6 +1161,120 @@ export default function ProjectDetail() {
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => setEditTaskModal({ isOpen: false, task: null })}>Cancel</Button>
             <Button onClick={handleEditTask} disabled={updateTaskMutation.isPending}>Save Changes</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={backlogTaskModal} onOpenChange={setBacklogTaskModal}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Add Backlog Task</DialogTitle>
+            <DialogDescription>Create a task in the project backlog. You can move it to a sprint later.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleCreateBacklogTask} className="space-y-4 max-h-[60vh] overflow-y-auto pr-2">
+            <div className="space-y-2">
+              <Label>Task Title</Label>
+              <Input required value={taskForm.title} onChange={e => setTaskForm({ ...taskForm, title: e.target.value })} placeholder="Enter task title" />
+            </div>
+            <div className="space-y-2">
+              <Label>Description</Label>
+              <Textarea value={taskForm.description} onChange={e => setTaskForm({ ...taskForm, description: e.target.value })} placeholder="Task description..." />
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              <div className="space-y-2">
+                <Label>Type</Label>
+                <Select value={taskForm.type} onValueChange={(v) => setTaskForm({ ...taskForm, type: v as TaskType })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="task">Task</SelectItem>
+                    <SelectItem value="bug">Bug</SelectItem>
+                    <SelectItem value="story">Story</SelectItem>
+                    <SelectItem value="improvement">Improvement</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>Priority</Label>
+                <Select value={taskForm.priority} onValueChange={(v) => setTaskForm({ ...taskForm, priority: v as TaskPriority })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="low">Low</SelectItem>
+                    <SelectItem value="medium">Medium</SelectItem>
+                    <SelectItem value="high">High</SelectItem>
+                    <SelectItem value="critical">Critical</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>Status</Label>
+                <Select value={taskForm.status} onValueChange={(v) => setTaskForm({ ...taskForm, status: v as TaskStatus })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="todo">To Do</SelectItem>
+                    <SelectItem value="in_progress">In Progress</SelectItem>
+                    <SelectItem value="done">Done</SelectItem>
+                    <SelectItem value="blocked">Blocked</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label>Assignee</Label>
+              {renderUserSelect(taskForm.ownerId, (v) => setTaskForm({ ...taskForm, ownerId: v }), "backlog-task-owner")}
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Est. Hours</Label>
+                <Input type="number" min="0" step="0.5" value={taskForm.estimatedHours} onChange={e => setTaskForm({ ...taskForm, estimatedHours: Number(e.target.value) })} />
+              </div>
+              <div className="space-y-2">
+                <Label>Planned Duration (days)</Label>
+                <Input type="number" min="0" value={taskForm.plannedDuration || ""} onChange={e => setTaskForm({ ...taskForm, plannedDuration: e.target.value ? Number(e.target.value) : undefined })} />
+              </div>
+            </div>
+          </form>
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={() => setBacklogTaskModal(false)}>Cancel</Button>
+            <Button onClick={handleCreateBacklogTask} disabled={createBacklogTaskMutation.isPending}>{createBacklogTaskMutation.isPending ? "Creating..." : "Add to Backlog"}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={moveToSprintModal.isOpen} onOpenChange={(open) => { if (!open) setMoveToSprintModal({ isOpen: false, task: null }); }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Move to Sprint</DialogTitle>
+            <DialogDescription>
+              Select a sprint to move "{moveToSprintModal.task?.title}" into.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2 max-h-[40vh] overflow-y-auto">
+            {allSprints.length === 0 ? (
+              <p className="text-sm text-muted-foreground text-center py-4">No sprints available. Create a sprint first.</p>
+            ) : (
+              allSprints.map((sprint: any) => {
+                const sprintCfg = sprintStatusConfig[sprint.status as SprintStatus] || sprintStatusConfig.planned;
+                return (
+                  <button
+                    key={sprint.id}
+                    className="w-full flex items-center justify-between px-3 py-2.5 rounded-md hover:bg-secondary/50 transition-colors text-left border border-border"
+                    onClick={() => handleMoveToSprint(sprint.id)}
+                  >
+                    <div className="flex items-center gap-2">
+                      <LayoutList className="h-4 w-4 text-primary" />
+                      <div>
+                        <p className="text-sm font-medium">{sprint.name}</p>
+                        <p className="text-xs text-muted-foreground">{sprint.epicName}</p>
+                      </div>
+                    </div>
+                    <span className={`text-xs px-2 py-0.5 rounded-full flex items-center gap-1 ${sprintCfg.color}`}>{sprintCfg.icon}{sprintCfg.label}</span>
+                  </button>
+                );
+              })
+            )}
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={() => setMoveToSprintModal({ isOpen: false, task: null })}>Cancel</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

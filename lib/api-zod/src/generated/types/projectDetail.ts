@@ -7,6 +7,7 @@
  */
 import type { EpicWithSprints } from "./epicWithSprints";
 import type { ProjectStats } from "./projectStats";
+import type { Task } from "./task";
 
 export interface ProjectDetail {
   id: number;
@@ -18,4 +19,5 @@ export interface ProjectDetail {
   createdAt: Date;
   epics: EpicWithSprints[];
   stats: ProjectStats;
+  backlog: Task[];
 }

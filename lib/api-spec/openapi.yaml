@@ -288,6 +288,50 @@ paths:
         "204":
           description: Deleted
 
+  /projects/{projectId}/backlog:
+    get:
+      operationId: listBacklogTasks
+      tags: [tasks]
+      summary: List backlog tasks for a project
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of backlog tasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Task"
+    post:
+      operationId: createBacklogTask
+      tags: [tasks]
+      summary: Create a backlog task
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTask"
+      responses:
+        "201":
+          description: Created backlog task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+
   /sprints/{sprintId}/tasks:
     get:
       operationId: listTasks
@@ -607,7 +651,7 @@ components:
 
     ProjectDetail:
       type: object
-      required: [id, name, status, createdAt, epics, stats]
+      required: [id, name, status, createdAt, epics, stats, backlog]
       properties:
         id:
           type: integer
@@ -635,6 +679,10 @@ components:
             $ref: "#/components/schemas/EpicWithSprints"
         stats:
           $ref: "#/components/schemas/ProjectStats"
+        backlog:
+          type: array
+          items:
+            $ref: "#/components/schemas/Task"
 
     ProjectStats:
       type: object
@@ -814,12 +862,16 @@ components:
 
     Task:
       type: object
-      required: [id, sprintId, title, type, status, priority, estimatedHours, actualHours, createdAt]
+      required: [id, title, type, status, priority, estimatedHours, actualHours, createdAt]
       properties:
         id:
           type: integer
+        projectId:
+          type: integer
+          nullable: true
         sprintId:
           type: integer
+          nullable: true
         title:
           type: string
         description:
@@ -897,12 +949,16 @@ components:
 
     TaskDetail:
       type: object
-      required: [id, sprintId, title, type, status, priority, estimatedHours, actualHours, createdAt, timeLogs]
+      required: [id, title, type, status, priority, estimatedHours, actualHours, createdAt, timeLogs]
       properties:
         id:
           type: integer
+        projectId:
+          type: integer
+          nullable: true
         sprintId:
           type: integer
+          nullable: true
         title:
           type: string
         description:
@@ -977,6 +1033,9 @@ components:
     UpdateTask:
       type: object
       properties:
+        sprintId:
+          type: integer
+          nullable: true
         title:
           type: string
         description:

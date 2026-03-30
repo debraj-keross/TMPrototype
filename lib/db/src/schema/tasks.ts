@@ -1,12 +1,14 @@
 import { pgTable, serial, text, integer, real, timestamp, date } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
+import { projectsTable } from "./projects";
 import { sprintsTable } from "./sprints";
 import { usersTable } from "./users";
 
 export const tasksTable = pgTable("tasks", {
   id: serial("id").primaryKey(),
-  sprintId: integer("sprint_id").notNull().references(() => sprintsTable.id, { onDelete: "cascade" }),
+  projectId: integer("project_id").references(() => projectsTable.id, { onDelete: "cascade" }),
+  sprintId: integer("sprint_id").references(() => sprintsTable.id, { onDelete: "cascade" }),
   title: text("title").notNull(),
   description: text("description"),
   type: text("type").notNull().default("task"),

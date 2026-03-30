@@ -121,6 +121,52 @@ export interface ProjectStats {
   completionPercentage: number;
 }
 
+export type TaskType = (typeof TaskType)[keyof typeof TaskType];
+
+export const TaskType = {
+  task: "task",
+  bug: "bug",
+  story: "story",
+  improvement: "improvement",
+} as const;
+
+export type TaskStatus = (typeof TaskStatus)[keyof typeof TaskStatus];
+
+export const TaskStatus = {
+  todo: "todo",
+  in_progress: "in_progress",
+  done: "done",
+  blocked: "blocked",
+} as const;
+
+export type TaskPriority = (typeof TaskPriority)[keyof typeof TaskPriority];
+
+export const TaskPriority = {
+  low: "low",
+  medium: "medium",
+  high: "high",
+  critical: "critical",
+} as const;
+
+export interface Task {
+  id: number;
+  projectId?: number | null;
+  sprintId?: number | null;
+  title: string;
+  description?: string | null;
+  type: TaskType;
+  status: TaskStatus;
+  priority: TaskPriority;
+  ownerId?: number | null;
+  ownerName?: string | null;
+  estimatedHours: number;
+  actualHours: number;
+  startDate?: string | null;
+  endDate?: string | null;
+  plannedDuration?: number | null;
+  createdAt: string;
+}
+
 export interface ProjectDetail {
   id: number;
   name: string;
@@ -131,6 +177,7 @@ export interface ProjectDetail {
   createdAt: string;
   epics: EpicWithSprints[];
   stats: ProjectStats;
+  backlog: Task[];
 }
 
 export interface Epic {
@@ -208,51 +255,6 @@ export interface UpdateSprint {
   endDate?: string;
 }
 
-export type TaskType = (typeof TaskType)[keyof typeof TaskType];
-
-export const TaskType = {
-  task: "task",
-  bug: "bug",
-  story: "story",
-  improvement: "improvement",
-} as const;
-
-export type TaskStatus = (typeof TaskStatus)[keyof typeof TaskStatus];
-
-export const TaskStatus = {
-  todo: "todo",
-  in_progress: "in_progress",
-  done: "done",
-  blocked: "blocked",
-} as const;
-
-export type TaskPriority = (typeof TaskPriority)[keyof typeof TaskPriority];
-
-export const TaskPriority = {
-  low: "low",
-  medium: "medium",
-  high: "high",
-  critical: "critical",
-} as const;
-
-export interface Task {
-  id: number;
-  sprintId: number;
-  title: string;
-  description?: string | null;
-  type: TaskType;
-  status: TaskStatus;
-  priority: TaskPriority;
-  ownerId?: number | null;
-  ownerName?: string | null;
-  estimatedHours: number;
-  actualHours: number;
-  startDate?: string | null;
-  endDate?: string | null;
-  plannedDuration?: number | null;
-  createdAt: string;
-}
-
 export type TaskDetailType =
   (typeof TaskDetailType)[keyof typeof TaskDetailType];
 
@@ -276,7 +278,8 @@ export interface TimeLog {
 
 export interface TaskDetail {
   id: number;
-  sprintId: number;
+  projectId?: number | null;
+  sprintId?: number | null;
   title: string;
   description?: string | null;
   type: TaskDetailType;
@@ -367,6 +370,7 @@ export const UpdateTaskPriority = {
 } as const;
 
 export interface UpdateTask {
+  sprintId?: number | null;
   title?: string;
   description?: string;
   type?: UpdateTaskType;

@@ -1,10 +1,13 @@
 import { Router, type IRouter } from "express";
-import { eq, sql } from "drizzle-orm";
-import { db, tasksTable, usersTable, timeLogsTable } from "@workspace/db";
+import { eq, sql, isNull, and } from "drizzle-orm";
+import { db, tasksTable, usersTable, timeLogsTable, epicsTable, sprintsTable } from "@workspace/db";
 import {
   ListTasksParams,
+  ListBacklogTasksParams,
+  CreateBacklogTaskParams,
   CreateTaskParams,
   CreateTaskBody,
+  CreateBacklogTaskBody,
   GetTaskParams,
   UpdateTaskParams,
   UpdateTaskBody,
@@ -13,6 +16,55 @@ import {
 
 const router: IRouter = Router();
 
+const taskSelectFields = {
+  id: tasksTable.id,
+  projectId: tasksTable.projectId,
+  sprintId: tasksTable.sprintId,
+  title: tasksTable.title,
+  description: tasksTable.description,
+  type: tasksTable.type,
+  status: tasksTable.status,
+  priority: tasksTable.priority,
+  ownerId: tasksTable.ownerId,
+  ownerName: usersTable.name,
+  estimatedHours: tasksTable.estimatedHours,
+  startDate: tasksTable.startDate,
+  endDate: tasksTable.endDate,
+  plannedDuration: tasksTable.plannedDuration,
+  actualHours: sql<number>`COALESCE((SELECT SUM(${timeLogsTable.hours}) FROM ${timeLogsTable} WHERE ${timeLogsTable.taskId} = ${tasksTable.id}), 0)`,
+  createdAt: tasksTable.createdAt,
+};
+
+router.get("/projects/:projectId/backlog", async (req, res): Promise<void> => {
+  const params = ListBacklogTasksParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  const tasks = await db
+    .select(taskSelectFields)
+    .from(tasksTable)
+    .leftJoin(usersTable, eq(tasksTable.ownerId, usersTable.id))
+    .where(and(eq(tasksTable.projectId, params.data.projectId), isNull(tasksTable.sprintId)))
+    .orderBy(tasksTable.createdAt);
+  res.json(tasks);
+});
+
+router.post("/projects/:projectId/backlog", async (req, res): Promise<void> => {
+  const params = CreateBacklogTaskParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  const parsed = CreateBacklogTaskBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  const [task] = await db.insert(tasksTable).values({ ...parsed.data, projectId: params.data.projectId, sprintId: null }).returning();
+  res.status(201).json({ ...task, actualHours: 0, ownerName: null });
+});
+
 router.get("/sprints/:sprintId/tasks", async (req, res): Promise<void> => {
   const params = ListTasksParams.safeParse(req.params);
   if (!params.success) {
@@ -20,23 +72,7 @@ router.get("/sprints/:sprintId/tasks", async (req, res): Promise<void> => {
     return;
   }
   const tasks = await db
-    .select({
-      id: tasksTable.id,
-      sprintId: tasksTable.sprintId,
-      title: tasksTable.title,
-      description: tasksTable.description,
-      type: tasksTable.type,
-      status: tasksTable.status,
-      priority: tasksTable.priority,
-      ownerId: tasksTable.ownerId,
-      ownerName: usersTable.name,
-      estimatedHours: tasksTable.estimatedHours,
-      startDate: tasksTable.startDate,
-      endDate: tasksTable.endDate,
-      plannedDuration: tasksTable.plannedDuration,
-      actualHours: sql<number>`COALESCE((SELECT SUM(${timeLogsTable.hours}) FROM ${timeLogsTable} WHERE ${timeLogsTable.taskId} = ${tasksTable.id}), 0)`,
-      createdAt: tasksTable.createdAt,
-    })
+    .select(taskSelectFields)
     .from(tasksTable)
     .leftJoin(usersTable, eq(tasksTable.ownerId, usersTable.id))
     .where(eq(tasksTable.sprintId, params.data.sprintId))
@@ -55,7 +91,13 @@ router.post("/sprints/:sprintId/tasks", async (req, res): Promise<void> => {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
-  const [task] = await db.insert(tasksTable).values({ ...parsed.data, sprintId: params.data.sprintId }).returning();
+  const [sprint] = await db.select({ epicId: sprintsTable.epicId }).from(sprintsTable).where(eq(sprintsTable.id, params.data.sprintId));
+  let projectId: number | null = null;
+  if (sprint) {
+    const [epic] = await db.select({ projectId: epicsTable.projectId }).from(epicsTable).where(eq(epicsTable.id, sprint.epicId));
+    if (epic) projectId = epic.projectId;
+  }
+  const [task] = await db.insert(tasksTable).values({ ...parsed.data, sprintId: params.data.sprintId, projectId }).returning();
   res.status(201).json({ ...task, actualHours: 0, ownerName: null });
 });
 
@@ -67,23 +109,7 @@ router.get("/tasks/:id", async (req, res): Promise<void> => {
   }
 
   const [task] = await db
-    .select({
-      id: tasksTable.id,
-      sprintId: tasksTable.sprintId,
-      title: tasksTable.title,
-      description: tasksTable.description,
-      type: tasksTable.type,
-      status: tasksTable.status,
-      priority: tasksTable.priority,
-      ownerId: tasksTable.ownerId,
-      ownerName: usersTable.name,
-      estimatedHours: tasksTable.estimatedHours,
-      startDate: tasksTable.startDate,
-      endDate: tasksTable.endDate,
-      plannedDuration: tasksTable.plannedDuration,
-      actualHours: sql<number>`COALESCE((SELECT SUM(tl.hours) FROM time_logs tl WHERE tl.task_id = ${tasksTable.id}), 0)`,
-      createdAt: tasksTable.createdAt,
-    })
+    .select(taskSelectFields)
     .from(tasksTable)
     .leftJoin(usersTable, eq(tasksTable.ownerId, usersTable.id))
     .where(eq(tasksTable.id, params.data.id));

@@ -1234,6 +1234,182 @@ export const useDeleteSprint = <
 };
 
 /**
+ * @summary List backlog tasks for a project
+ */
+export const getListBacklogTasksUrl = (projectId: number) => {
+  return `/api/projects/${projectId}/backlog`;
+};
+
+export const listBacklogTasks = async (
+  projectId: number,
+  options?: RequestInit,
+): Promise<Task[]> => {
+  return customFetch<Task[]>(getListBacklogTasksUrl(projectId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListBacklogTasksQueryKey = (projectId: number) => {
+  return [`/api/projects/${projectId}/backlog`] as const;
+};
+
+export const getListBacklogTasksQueryOptions = <
+  TData = Awaited<ReturnType<typeof listBacklogTasks>>,
+  TError = ErrorType<unknown>,
+>(
+  projectId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listBacklogTasks>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListBacklogTasksQueryKey(projectId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listBacklogTasks>>
+  > = ({ signal }) =>
+    listBacklogTasks(projectId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!projectId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listBacklogTasks>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListBacklogTasksQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listBacklogTasks>>
+>;
+export type ListBacklogTasksQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List backlog tasks for a project
+ */
+
+export function useListBacklogTasks<
+  TData = Awaited<ReturnType<typeof listBacklogTasks>>,
+  TError = ErrorType<unknown>,
+>(
+  projectId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listBacklogTasks>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListBacklogTasksQueryOptions(projectId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create a backlog task
+ */
+export const getCreateBacklogTaskUrl = (projectId: number) => {
+  return `/api/projects/${projectId}/backlog`;
+};
+
+export const createBacklogTask = async (
+  projectId: number,
+  createTask: CreateTask,
+  options?: RequestInit,
+): Promise<Task> => {
+  return customFetch<Task>(getCreateBacklogTaskUrl(projectId), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createTask),
+  });
+};
+
+export const getCreateBacklogTaskMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createBacklogTask>>,
+    TError,
+    { projectId: number; data: BodyType<CreateTask> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createBacklogTask>>,
+  TError,
+  { projectId: number; data: BodyType<CreateTask> },
+  TContext
+> => {
+  const mutationKey = ["createBacklogTask"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createBacklogTask>>,
+    { projectId: number; data: BodyType<CreateTask> }
+  > = (props) => {
+    const { projectId, data } = props ?? {};
+
+    return createBacklogTask(projectId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateBacklogTaskMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createBacklogTask>>
+>;
+export type CreateBacklogTaskMutationBody = BodyType<CreateTask>;
+export type CreateBacklogTaskMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Create a backlog task
+ */
+export const useCreateBacklogTask = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createBacklogTask>>,
+    TError,
+    { projectId: number; data: BodyType<CreateTask> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createBacklogTask>>,
+  TError,
+  { projectId: number; data: BodyType<CreateTask> },
+  TContext
+> => {
+  return useMutation(getCreateBacklogTaskMutationOptions(options));
+};
+
+/**
  * @summary List tasks for a sprint
  */
 export const getListTasksUrl = (sprintId: number) => {

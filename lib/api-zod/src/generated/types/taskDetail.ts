@@ -10,7 +10,8 @@ import type { TimeLog } from "./timeLog";
 
 export interface TaskDetail {
   id: number;
-  sprintId: number;
+  projectId?: number | null;
+  sprintId?: number | null;
   title: string;
   description?: string | null;
   type: TaskDetailType;

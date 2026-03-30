@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq, sql } from "drizzle-orm";
+import { eq, sql, and, isNull } from "drizzle-orm";
 import { db, projectsTable, epicsTable, sprintsTable, tasksTable, usersTable, timeLogsTable } from "@workspace/db";
 import {
   CreateProjectBody,
@@ -89,6 +89,29 @@ router.get("/projects/:id", async (req, res): Promise<void> => {
     })
   );
 
+  const backlogTasks = await db
+    .select({
+      id: tasksTable.id,
+      projectId: tasksTable.projectId,
+      sprintId: tasksTable.sprintId,
+      title: tasksTable.title,
+      description: tasksTable.description,
+      type: tasksTable.type,
+      status: tasksTable.status,
+      priority: tasksTable.priority,
+      ownerId: tasksTable.ownerId,
+      ownerName: usersTable.name,
+      estimatedHours: tasksTable.estimatedHours,
+      startDate: tasksTable.startDate,
+      endDate: tasksTable.endDate,
+      plannedDuration: tasksTable.plannedDuration,
+      actualHours: sql<number>`COALESCE((SELECT SUM(${timeLogsTable.hours}) FROM ${timeLogsTable} WHERE ${timeLogsTable.taskId} = ${tasksTable.id}), 0)`,
+    })
+    .from(tasksTable)
+    .leftJoin(usersTable, eq(tasksTable.ownerId, usersTable.id))
+    .where(and(eq(tasksTable.projectId, params.data.id), isNull(tasksTable.sprintId)))
+    .orderBy(tasksTable.createdAt);
+
   let totalTasks = 0;
   let completedTasks = 0;
   let inProgressTasks = 0;
@@ -96,24 +119,28 @@ router.get("/projects/:id", async (req, res): Promise<void> => {
   let estimatedHours = 0;
   let actualHours = 0;
 
+  const countTask = (t: any) => {
+    totalTasks++;
+    if (t.status === "done") completedTasks++;
+    else if (t.status === "in_progress") inProgressTasks++;
+    else todoTasks++;
+    estimatedHours += t.estimatedHours;
+    actualHours += Number(t.actualHours);
+  };
+
   epicsWithSprints.forEach((e) =>
     e.sprints.forEach((s) =>
-      s.tasks.forEach((t) => {
-        totalTasks++;
-        if (t.status === "done") completedTasks++;
-        else if (t.status === "in_progress") inProgressTasks++;
-        else todoTasks++;
-        estimatedHours += t.estimatedHours;
-        actualHours += Number(t.actualHours);
-      })
+      s.tasks.forEach(countTask)
     )
   );
+  backlogTasks.forEach(countTask);
 
   const completionPercentage = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
 
   res.json({
     ...project,
     epics: epicsWithSprints,
+    backlog: backlogTasks,
     stats: {
       totalTasks,
       completedTasks,

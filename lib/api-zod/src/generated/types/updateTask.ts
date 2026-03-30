@@ -10,6 +10,7 @@ import type { UpdateTaskStatus } from "./updateTaskStatus";
 import type { UpdateTaskType } from "./updateTaskType";
 
 export interface UpdateTask {
+  sprintId?: number | null;
   title?: string;
   description?: string;
   type?: UpdateTaskType;
