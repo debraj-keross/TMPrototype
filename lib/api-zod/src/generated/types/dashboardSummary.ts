@@ -5,7 +5,13 @@
  * Task Management System API
  * OpenAPI spec version: 0.1.0
  */
+import type { DashboardProjectProgress } from "./dashboardProjectProgress";
+import type { DashboardRecentTask } from "./dashboardRecentTask";
+import type { DashboardUpcomingTask } from "./dashboardUpcomingTask";
+import type { EffortByProject } from "./effortByProject";
 import type { TaskDistribution } from "./taskDistribution";
+import type { TasksByPriority } from "./tasksByPriority";
+import type { TeamWorkload } from "./teamWorkload";
 
 export interface DashboardSummary {
   totalProjects: number;
@@ -14,7 +20,15 @@ export interface DashboardSummary {
   delayedProjects: number;
   totalTasks: number;
   completedTasks: number;
+  blockedTasks: number;
+  inProgressTasks: number;
   totalEstimatedHours: number;
   totalActualHours: number;
   taskDistribution: TaskDistribution[];
+  recentTasks: DashboardRecentTask[];
+  projectProgress: DashboardProjectProgress[];
+  upcomingTasks: DashboardUpcomingTask[];
+  tasksByPriority: TasksByPriority[];
+  teamWorkload: TeamWorkload[];
+  effortByProject: EffortByProject[];
 }

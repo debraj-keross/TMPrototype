@@ -588,12 +588,68 @@ export const GetDashboardSummaryResponse = zod.object({
   delayedProjects: zod.number(),
   totalTasks: zod.number(),
   completedTasks: zod.number(),
+  blockedTasks: zod.number(),
+  inProgressTasks: zod.number(),
   totalEstimatedHours: zod.number(),
   totalActualHours: zod.number(),
   taskDistribution: zod.array(
     zod.object({
       status: zod.string(),
       count: zod.number(),
+    }),
+  ),
+  recentTasks: zod.array(
+    zod.object({
+      id: zod.number(),
+      title: zod.string(),
+      status: zod.string(),
+      priority: zod.string(),
+      type: zod.string(),
+      ownerName: zod.string().nullish(),
+      updatedAt: zod.string().nullish(),
+    }),
+  ),
+  projectProgress: zod.array(
+    zod.object({
+      projectId: zod.number(),
+      projectName: zod.string(),
+      status: zod.string(),
+      totalTasks: zod.number(),
+      completedTasks: zod.number(),
+      progress: zod.number(),
+      startDate: zod.string().nullish(),
+      endDate: zod.string().nullish(),
+    }),
+  ),
+  upcomingTasks: zod.array(
+    zod.object({
+      id: zod.number(),
+      title: zod.string(),
+      status: zod.string(),
+      priority: zod.string(),
+      dueDate: zod.string().nullish(),
+      ownerName: zod.string().nullish(),
+    }),
+  ),
+  tasksByPriority: zod.array(
+    zod.object({
+      priority: zod.string(),
+      count: zod.number(),
+    }),
+  ),
+  teamWorkload: zod.array(
+    zod.object({
+      userId: zod.number(),
+      userName: zod.string(),
+      role: zod.string().nullish(),
+      taskCount: zod.number(),
+    }),
+  ),
+  effortByProject: zod.array(
+    zod.object({
+      projectName: zod.string(),
+      estimated: zod.number(),
+      actual: zod.number(),
     }),
   ),
 });

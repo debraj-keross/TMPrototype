@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { sql, eq, and, inArray } from "drizzle-orm";
+import { sql, eq, and, inArray, desc, asc, isNotNull, gte, lte } from "drizzle-orm";
 import { db, projectsTable, epicsTable, sprintsTable, tasksTable, usersTable, timeLogsTable } from "@workspace/db";
 
 const router: IRouter = Router();
@@ -39,6 +39,122 @@ router.get("/dashboard/summary", async (_req, res): Promise<void> => {
     })
     .from(timeLogsTable);
 
+  const blockedTasks = taskDistribution.find(d => d.status === 'blocked')?.count ?? 0;
+  const inProgressTasks = taskDistribution.find(d => d.status === 'in_progress')?.count ?? 0;
+
+  const recentTasks = await db
+    .select({
+      id: tasksTable.id,
+      title: tasksTable.title,
+      status: tasksTable.status,
+      priority: tasksTable.priority,
+      type: tasksTable.type,
+      ownerName: usersTable.name,
+      updatedAt: tasksTable.createdAt,
+    })
+    .from(tasksTable)
+    .leftJoin(usersTable, eq(tasksTable.ownerId, usersTable.id))
+    .orderBy(desc(tasksTable.createdAt))
+    .limit(8);
+
+  const projectProgress = await Promise.all(
+    projects.map(async (project) => {
+      const pTasks = await db
+        .select({
+          status: tasksTable.status,
+          count: sql<number>`count(*)::int`,
+        })
+        .from(tasksTable)
+        .innerJoin(sprintsTable, eq(tasksTable.sprintId, sprintsTable.id))
+        .innerJoin(epicsTable, eq(sprintsTable.epicId, epicsTable.id))
+        .where(eq(epicsTable.projectId, project.id))
+        .groupBy(tasksTable.status);
+
+      const total = pTasks.reduce((s, r) => s + Number(r.count), 0);
+      const done = pTasks.filter(r => r.status === 'done' || r.status === 'completed').reduce((s, r) => s + Number(r.count), 0);
+
+      return {
+        projectId: project.id,
+        projectName: project.name,
+        status: project.status,
+        totalTasks: total,
+        completedTasks: done,
+        progress: total > 0 ? Math.round((done / total) * 100) : 0,
+        startDate: project.startDate,
+        endDate: project.endDate,
+      };
+    })
+  );
+
+  const upcomingTasks = await db
+    .select({
+      id: tasksTable.id,
+      title: tasksTable.title,
+      status: tasksTable.status,
+      priority: tasksTable.priority,
+      dueDate: tasksTable.endDate,
+      ownerName: usersTable.name,
+    })
+    .from(tasksTable)
+    .leftJoin(usersTable, eq(tasksTable.ownerId, usersTable.id))
+    .where(
+      and(
+        isNotNull(tasksTable.endDate),
+        sql`${tasksTable.status} != 'done'`
+      )
+    )
+    .orderBy(asc(tasksTable.endDate))
+    .limit(5);
+
+  const tasksByPriority = await db
+    .select({
+      priority: tasksTable.priority,
+      count: sql<number>`count(*)::int`,
+    })
+    .from(tasksTable)
+    .groupBy(tasksTable.priority);
+
+  const teamWorkload = await db
+    .select({
+      userId: usersTable.id,
+      userName: usersTable.name,
+      role: usersTable.role,
+      taskCount: sql<number>`count(${tasksTable.id})::int`,
+    })
+    .from(usersTable)
+    .leftJoin(tasksTable, eq(tasksTable.ownerId, usersTable.id))
+    .groupBy(usersTable.id, usersTable.name, usersTable.role)
+    .orderBy(desc(sql`count(${tasksTable.id})`));
+
+  const effortByProject = await Promise.all(
+    projects.map(async (project) => {
+      const [est] = await db
+        .select({
+          hours: sql<number>`COALESCE(sum(${tasksTable.estimatedHours}), 0)`,
+        })
+        .from(tasksTable)
+        .innerJoin(sprintsTable, eq(tasksTable.sprintId, sprintsTable.id))
+        .innerJoin(epicsTable, eq(sprintsTable.epicId, epicsTable.id))
+        .where(eq(epicsTable.projectId, project.id));
+
+      const [act] = await db
+        .select({
+          hours: sql<number>`COALESCE(sum(${timeLogsTable.hours}), 0)`,
+        })
+        .from(timeLogsTable)
+        .innerJoin(tasksTable, eq(timeLogsTable.taskId, tasksTable.id))
+        .innerJoin(sprintsTable, eq(tasksTable.sprintId, sprintsTable.id))
+        .innerJoin(epicsTable, eq(sprintsTable.epicId, epicsTable.id))
+        .where(eq(epicsTable.projectId, project.id));
+
+      return {
+        projectName: project.name,
+        estimated: Number(est?.hours ?? 0),
+        actual: Number(act?.hours ?? 0),
+      };
+    })
+  );
+
   res.json({
     totalProjects,
     activeProjects,
@@ -46,9 +162,17 @@ router.get("/dashboard/summary", async (_req, res): Promise<void> => {
     delayedProjects,
     totalTasks,
     completedTasks,
+    blockedTasks,
+    inProgressTasks,
     totalEstimatedHours,
     totalActualHours: Number(actualResult?.total ?? 0),
     taskDistribution,
+    recentTasks,
+    projectProgress,
+    upcomingTasks,
+    tasksByPriority: tasksByPriority.map(r => ({ priority: r.priority, count: Number(r.count) })),
+    teamWorkload: teamWorkload.map(r => ({ userId: r.userId, userName: r.userName, role: r.role, taskCount: Number(r.taskCount) })),
+    effortByProject,
   });
 });
 

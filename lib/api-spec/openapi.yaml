@@ -1220,7 +1220,7 @@ components:
 
     DashboardSummary:
       type: object
-      required: [totalProjects, activeProjects, completedProjects, delayedProjects, totalTasks, completedTasks, totalEstimatedHours, totalActualHours, taskDistribution]
+      required: [totalProjects, activeProjects, completedProjects, delayedProjects, totalTasks, completedTasks, totalEstimatedHours, totalActualHours, taskDistribution, blockedTasks, inProgressTasks, recentTasks, projectProgress, upcomingTasks, tasksByPriority, teamWorkload, effortByProject]
       properties:
         totalProjects:
           type: integer
@@ -1234,6 +1234,10 @@ components:
           type: integer
         completedTasks:
           type: integer
+        blockedTasks:
+          type: integer
+        inProgressTasks:
+          type: integer
         totalEstimatedHours:
           type: number
         totalActualHours:
@@ -1242,6 +1246,30 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/TaskDistribution"
+        recentTasks:
+          type: array
+          items:
+            $ref: "#/components/schemas/DashboardRecentTask"
+        projectProgress:
+          type: array
+          items:
+            $ref: "#/components/schemas/DashboardProjectProgress"
+        upcomingTasks:
+          type: array
+          items:
+            $ref: "#/components/schemas/DashboardUpcomingTask"
+        tasksByPriority:
+          type: array
+          items:
+            $ref: "#/components/schemas/TasksByPriority"
+        teamWorkload:
+          type: array
+          items:
+            $ref: "#/components/schemas/TeamWorkload"
+        effortByProject:
+          type: array
+          items:
+            $ref: "#/components/schemas/EffortByProject"
 
     TaskDistribution:
       type: object
@@ -1251,6 +1279,103 @@ components:
           type: string
         count:
           type: integer
+
+    DashboardRecentTask:
+      type: object
+      required: [id, title, status, priority, type]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        status:
+          type: string
+        priority:
+          type: string
+        type:
+          type: string
+        ownerName:
+          type: string
+          nullable: true
+        updatedAt:
+          type: string
+          nullable: true
+
+    DashboardProjectProgress:
+      type: object
+      required: [projectId, projectName, status, totalTasks, completedTasks, progress]
+      properties:
+        projectId:
+          type: integer
+        projectName:
+          type: string
+        status:
+          type: string
+        totalTasks:
+          type: integer
+        completedTasks:
+          type: integer
+        progress:
+          type: integer
+        startDate:
+          type: string
+          nullable: true
+        endDate:
+          type: string
+          nullable: true
+
+    DashboardUpcomingTask:
+      type: object
+      required: [id, title, status, priority]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        status:
+          type: string
+        priority:
+          type: string
+        dueDate:
+          type: string
+          nullable: true
+        ownerName:
+          type: string
+          nullable: true
+
+    TasksByPriority:
+      type: object
+      required: [priority, count]
+      properties:
+        priority:
+          type: string
+        count:
+          type: integer
+
+    TeamWorkload:
+      type: object
+      required: [userId, userName, taskCount]
+      properties:
+        userId:
+          type: integer
+        userName:
+          type: string
+        role:
+          type: string
+          nullable: true
+        taskCount:
+          type: integer
+
+    EffortByProject:
+      type: object
+      required: [projectName, estimated, actual]
+      properties:
+        projectName:
+          type: string
+        estimated:
+          type: number
+        actual:
+          type: number
 
     ResourceUtilization:
       type: object

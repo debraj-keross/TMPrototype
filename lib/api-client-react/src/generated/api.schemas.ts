@@ -448,6 +448,54 @@ export interface TaskDistribution {
   count: number;
 }
 
+export interface DashboardRecentTask {
+  id: number;
+  title: string;
+  status: string;
+  priority: string;
+  type: string;
+  ownerName?: string | null;
+  updatedAt?: string | null;
+}
+
+export interface DashboardProjectProgress {
+  projectId: number;
+  projectName: string;
+  status: string;
+  totalTasks: number;
+  completedTasks: number;
+  progress: number;
+  startDate?: string | null;
+  endDate?: string | null;
+}
+
+export interface DashboardUpcomingTask {
+  id: number;
+  title: string;
+  status: string;
+  priority: string;
+  dueDate?: string | null;
+  ownerName?: string | null;
+}
+
+export interface TasksByPriority {
+  priority: string;
+  count: number;
+}
+
+export interface TeamWorkload {
+  userId: number;
+  userName: string;
+  role?: string | null;
+  taskCount: number;
+}
+
+export interface EffortByProject {
+  projectName: string;
+  estimated: number;
+  actual: number;
+}
+
 export interface DashboardSummary {
   totalProjects: number;
   activeProjects: number;
@@ -455,9 +503,17 @@ export interface DashboardSummary {
   delayedProjects: number;
   totalTasks: number;
   completedTasks: number;
+  blockedTasks: number;
+  inProgressTasks: number;
   totalEstimatedHours: number;
   totalActualHours: number;
   taskDistribution: TaskDistribution[];
+  recentTasks: DashboardRecentTask[];
+  projectProgress: DashboardProjectProgress[];
+  upcomingTasks: DashboardUpcomingTask[];
+  tasksByPriority: TasksByPriority[];
+  teamWorkload: TeamWorkload[];
+  effortByProject: EffortByProject[];
 }
 
 export interface ResourceProjectAllocation {
