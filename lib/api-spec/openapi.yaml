@@ -1,22 +1,36 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Task Management System API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: projects
+    description: Project management
+  - name: epics
+    description: Epic management
+  - name: sprints
+    description: Sprint management
+  - name: tasks
+    description: Task management
+  - name: subtasks
+    description: Sub-task management
+  - name: users
+    description: User management
+  - name: timeLogs
+    description: Time logging
+  - name: dashboard
+    description: Dashboard and summary
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +38,586 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /projects:
+    get:
+      operationId: listProjects
+      tags: [projects]
+      summary: List all projects
+      responses:
+        "200":
+          description: List of projects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Project"
+    post:
+      operationId: createProject
+      tags: [projects]
+      summary: Create a new project
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProject"
+      responses:
+        "201":
+          description: Created project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+
+  /projects/{id}:
+    get:
+      operationId: getProject
+      tags: [projects]
+      summary: Get project details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Project details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectDetail"
+    put:
+      operationId: updateProject
+      tags: [projects]
+      summary: Update a project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProject"
+      responses:
+        "200":
+          description: Updated project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+    delete:
+      operationId: deleteProject
+      tags: [projects]
+      summary: Delete a project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /projects/{projectId}/epics:
+    get:
+      operationId: listEpics
+      tags: [epics]
+      summary: List epics for a project
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of epics
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Epic"
+    post:
+      operationId: createEpic
+      tags: [epics]
+      summary: Create an epic
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateEpic"
+      responses:
+        "201":
+          description: Created epic
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Epic"
+
+  /epics/{id}:
+    put:
+      operationId: updateEpic
+      tags: [epics]
+      summary: Update an epic
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateEpic"
+      responses:
+        "200":
+          description: Updated epic
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Epic"
+    delete:
+      operationId: deleteEpic
+      tags: [epics]
+      summary: Delete an epic
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /epics/{epicId}/sprints:
+    get:
+      operationId: listSprints
+      tags: [sprints]
+      summary: List sprints for an epic
+      parameters:
+        - name: epicId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of sprints
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Sprint"
+    post:
+      operationId: createSprint
+      tags: [sprints]
+      summary: Create a sprint
+      parameters:
+        - name: epicId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSprint"
+      responses:
+        "201":
+          description: Created sprint
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Sprint"
+
+  /sprints/{id}:
+    put:
+      operationId: updateSprint
+      tags: [sprints]
+      summary: Update a sprint
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSprint"
+      responses:
+        "200":
+          description: Updated sprint
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Sprint"
+    delete:
+      operationId: deleteSprint
+      tags: [sprints]
+      summary: Delete a sprint
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /sprints/{sprintId}/tasks:
+    get:
+      operationId: listTasks
+      tags: [tasks]
+      summary: List tasks for a sprint
+      parameters:
+        - name: sprintId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of tasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Task"
+    post:
+      operationId: createTask
+      tags: [tasks]
+      summary: Create a task
+      parameters:
+        - name: sprintId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTask"
+      responses:
+        "201":
+          description: Created task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+
+  /tasks/{id}:
+    get:
+      operationId: getTask
+      tags: [tasks]
+      summary: Get task details with subtasks
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Task details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskDetail"
+    put:
+      operationId: updateTask
+      tags: [tasks]
+      summary: Update a task
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateTask"
+      responses:
+        "200":
+          description: Updated task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+    delete:
+      operationId: deleteTask
+      tags: [tasks]
+      summary: Delete a task
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /tasks/{taskId}/subtasks:
+    get:
+      operationId: listSubtasks
+      tags: [subtasks]
+      summary: List subtasks for a task
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of subtasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Subtask"
+    post:
+      operationId: createSubtask
+      tags: [subtasks]
+      summary: Create a subtask
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSubtask"
+      responses:
+        "201":
+          description: Created subtask
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subtask"
+
+  /subtasks/{id}:
+    put:
+      operationId: updateSubtask
+      tags: [subtasks]
+      summary: Update a subtask
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSubtask"
+      responses:
+        "200":
+          description: Updated subtask
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subtask"
+    delete:
+      operationId: deleteSubtask
+      tags: [subtasks]
+      summary: Delete a subtask
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /users:
+    get:
+      operationId: listUsers
+      tags: [users]
+      summary: List all users
+      responses:
+        "200":
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+    post:
+      operationId: createUser
+      tags: [users]
+      summary: Create a user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUser"
+      responses:
+        "201":
+          description: Created user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /users/{id}:
+    put:
+      operationId: updateUser
+      tags: [users]
+      summary: Update a user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUser"
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+    delete:
+      operationId: deleteUser
+      tags: [users]
+      summary: Delete a user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /time-logs:
+    post:
+      operationId: createTimeLog
+      tags: [timeLogs]
+      summary: Log time against a task or subtask
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTimeLog"
+      responses:
+        "201":
+          description: Created time log
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TimeLog"
+
+  /time-logs/{id}:
+    delete:
+      operationId: deleteTimeLog
+      tags: [timeLogs]
+      summary: Delete a time log
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get dashboard summary data
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /dashboard/resource-utilization:
+    get:
+      operationId: getResourceUtilization
+      tags: [dashboard]
+      summary: Get resource utilization data
+      responses:
+        "200":
+          description: Resource utilization
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ResourceUtilization"
+
+  /dashboard/project-status:
+    get:
+      operationId: getProjectStatusReport
+      tags: [dashboard]
+      summary: Get project status report
+      responses:
+        "200":
+          description: Project status report
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProjectStatusReport"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +628,628 @@ components:
       required:
         - status
 
+    Project:
+      type: object
+      required: [id, name, status, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [not_started, in_progress, completed, delayed]
+        startDate:
+          type: string
+          format: date
+          nullable: true
+        endDate:
+          type: string
+          format: date
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+
+    CreateProject:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [not_started, in_progress, completed, delayed]
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+
+    UpdateProject:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [not_started, in_progress, completed, delayed]
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+
+    ProjectDetail:
+      type: object
+      required: [id, name, status, createdAt, epics, stats]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        status:
+          type: string
+        startDate:
+          type: string
+          format: date
+          nullable: true
+        endDate:
+          type: string
+          format: date
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        epics:
+          type: array
+          items:
+            $ref: "#/components/schemas/EpicWithSprints"
+        stats:
+          $ref: "#/components/schemas/ProjectStats"
+
+    ProjectStats:
+      type: object
+      required: [totalTasks, completedTasks, inProgressTasks, todoTasks, estimatedHours, actualHours, completionPercentage]
+      properties:
+        totalTasks:
+          type: integer
+        completedTasks:
+          type: integer
+        inProgressTasks:
+          type: integer
+        todoTasks:
+          type: integer
+        estimatedHours:
+          type: number
+        actualHours:
+          type: number
+        completionPercentage:
+          type: number
+
+    Epic:
+      type: object
+      required: [id, projectId, name, createdAt]
+      properties:
+        id:
+          type: integer
+        projectId:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+
+    EpicWithSprints:
+      type: object
+      required: [id, projectId, name, createdAt, sprints]
+      properties:
+        id:
+          type: integer
+        projectId:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        sprints:
+          type: array
+          items:
+            $ref: "#/components/schemas/SprintWithTasks"
+
+    CreateEpic:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+
+    UpdateEpic:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+
+    Sprint:
+      type: object
+      required: [id, epicId, name, createdAt]
+      properties:
+        id:
+          type: integer
+        epicId:
+          type: integer
+        name:
+          type: string
+        startDate:
+          type: string
+          format: date
+          nullable: true
+        endDate:
+          type: string
+          format: date
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+
+    SprintWithTasks:
+      type: object
+      required: [id, epicId, name, createdAt, tasks]
+      properties:
+        id:
+          type: integer
+        epicId:
+          type: integer
+        name:
+          type: string
+        startDate:
+          type: string
+          format: date
+          nullable: true
+        endDate:
+          type: string
+          format: date
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        tasks:
+          type: array
+          items:
+            $ref: "#/components/schemas/TaskSummary"
+
+    CreateSprint:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+
+    UpdateSprint:
+      type: object
+      properties:
+        name:
+          type: string
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+
+    Task:
+      type: object
+      required: [id, sprintId, title, status, priority, estimatedHours, actualHours, createdAt]
+      properties:
+        id:
+          type: integer
+        sprintId:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [todo, in_progress, completed]
+        priority:
+          type: string
+          enum: [low, medium, high]
+        ownerId:
+          type: integer
+          nullable: true
+        ownerName:
+          type: string
+          nullable: true
+        estimatedHours:
+          type: number
+        actualHours:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+
+    TaskSummary:
+      type: object
+      required: [id, title, status, priority, estimatedHours, actualHours]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        status:
+          type: string
+        priority:
+          type: string
+        ownerId:
+          type: integer
+          nullable: true
+        ownerName:
+          type: string
+          nullable: true
+        estimatedHours:
+          type: number
+        actualHours:
+          type: number
+
+    TaskDetail:
+      type: object
+      required: [id, sprintId, title, status, priority, estimatedHours, actualHours, createdAt, subtasks, timeLogs]
+      properties:
+        id:
+          type: integer
+        sprintId:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        status:
+          type: string
+        priority:
+          type: string
+        ownerId:
+          type: integer
+          nullable: true
+        ownerName:
+          type: string
+          nullable: true
+        estimatedHours:
+          type: number
+        actualHours:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+        subtasks:
+          type: array
+          items:
+            $ref: "#/components/schemas/Subtask"
+        timeLogs:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimeLog"
+
+    CreateTask:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [todo, in_progress, completed]
+        priority:
+          type: string
+          enum: [low, medium, high]
+        ownerId:
+          type: integer
+        estimatedHours:
+          type: number
+
+    UpdateTask:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [todo, in_progress, completed]
+        priority:
+          type: string
+          enum: [low, medium, high]
+        ownerId:
+          type: integer
+          nullable: true
+        estimatedHours:
+          type: number
+
+    Subtask:
+      type: object
+      required: [id, taskId, title, status, estimatedHours, actualHours, createdAt]
+      properties:
+        id:
+          type: integer
+        taskId:
+          type: integer
+        title:
+          type: string
+        status:
+          type: string
+          enum: [todo, in_progress, completed]
+        ownerId:
+          type: integer
+          nullable: true
+        ownerName:
+          type: string
+          nullable: true
+        estimatedHours:
+          type: number
+        actualHours:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+
+    CreateSubtask:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+        status:
+          type: string
+          enum: [todo, in_progress, completed]
+        ownerId:
+          type: integer
+        estimatedHours:
+          type: number
+
+    UpdateSubtask:
+      type: object
+      properties:
+        title:
+          type: string
+        status:
+          type: string
+          enum: [todo, in_progress, completed]
+        ownerId:
+          type: integer
+          nullable: true
+        estimatedHours:
+          type: number
+
+    User:
+      type: object
+      required: [id, name, email, role, availableHoursPerWeek, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [admin, project_manager, team_member, viewer]
+        availableHoursPerWeek:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+
+    CreateUser:
+      type: object
+      required: [name, email]
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [admin, project_manager, team_member, viewer]
+        availableHoursPerWeek:
+          type: number
+
+    UpdateUser:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [admin, project_manager, team_member, viewer]
+        availableHoursPerWeek:
+          type: number
+
+    TimeLog:
+      type: object
+      required: [id, userId, hours, logDate, createdAt]
+      properties:
+        id:
+          type: integer
+        taskId:
+          type: integer
+          nullable: true
+        subtaskId:
+          type: integer
+          nullable: true
+        userId:
+          type: integer
+        userName:
+          type: string
+          nullable: true
+        hours:
+          type: number
+        description:
+          type: string
+          nullable: true
+        logDate:
+          type: string
+          format: date
+        createdAt:
+          type: string
+          format: date-time
+
+    CreateTimeLog:
+      type: object
+      required: [userId, hours, logDate]
+      properties:
+        taskId:
+          type: integer
+        subtaskId:
+          type: integer
+        userId:
+          type: integer
+        hours:
+          type: number
+        description:
+          type: string
+        logDate:
+          type: string
+          format: date
+
+    DashboardSummary:
+      type: object
+      required: [totalProjects, activeProjects, completedProjects, delayedProjects, totalTasks, completedTasks, totalEstimatedHours, totalActualHours, taskDistribution]
+      properties:
+        totalProjects:
+          type: integer
+        activeProjects:
+          type: integer
+        completedProjects:
+          type: integer
+        delayedProjects:
+          type: integer
+        totalTasks:
+          type: integer
+        completedTasks:
+          type: integer
+        totalEstimatedHours:
+          type: number
+        totalActualHours:
+          type: number
+        taskDistribution:
+          type: array
+          items:
+            $ref: "#/components/schemas/TaskDistribution"
+
+    TaskDistribution:
+      type: object
+      required: [status, count]
+      properties:
+        status:
+          type: string
+        count:
+          type: integer
+
+    ResourceUtilization:
+      type: object
+      required: [userId, userName, availableHours, assignedHours, actualHours, utilizationPercentage]
+      properties:
+        userId:
+          type: integer
+        userName:
+          type: string
+        role:
+          type: string
+          nullable: true
+        availableHours:
+          type: number
+        assignedHours:
+          type: number
+        actualHours:
+          type: number
+        utilizationPercentage:
+          type: number
+        projects:
+          type: array
+          items:
+            $ref: "#/components/schemas/ResourceProjectAllocation"
+
+    ResourceProjectAllocation:
+      type: object
+      required: [projectId, projectName, assignedHours, actualHours]
+      properties:
+        projectId:
+          type: integer
+        projectName:
+          type: string
+        assignedHours:
+          type: number
+        actualHours:
+          type: number
+
+    ProjectStatusReport:
+      type: object
+      required: [projectId, projectName, status, completionPercentage, totalTasks, completedTasks, inProgressTasks, todoTasks, estimatedHours, actualHours, variance]
+      properties:
+        projectId:
+          type: integer
+        projectName:
+          type: string
+        status:
+          type: string
+        completionPercentage:
+          type: number
+        totalTasks:
+          type: integer
+        completedTasks:
+          type: integer
+        inProgressTasks:
+          type: integer
+        todoTasks:
+          type: integer
+        estimatedHours:
+          type: number
+        actualHours:
+          type: number
+        variance:
+          type: number
+        startDate:
+          type: string
+          format: date
+          nullable: true
+        endDate:
+          type: string
+          format: date
+          nullable: true

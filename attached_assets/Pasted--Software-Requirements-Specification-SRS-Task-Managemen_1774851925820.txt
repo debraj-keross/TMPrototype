@@ -1,0 +1,150 @@
+📄 Software Requirements Specification (SRS)
+Task Management System
+1. Introduction
+1.1 Purpose
+
+This document defines the functional and non-functional requirements for a Task Management System designed to manage projects, tasks, resources, and reporting.
+
+1.2 Scope
+
+The system will allow users to:
+
+Manage projects and tasks (Epic → Sprint → Task → Sub-task)
+Track actual work effort
+Monitor project status
+Analyze resource utilization
+Generate summary reports
+2. Overall Description
+2.1 Product Perspective
+
+This system will act as a centralized dashboard for:
+
+Project tracking
+Task execution monitoring
+Resource allocation
+
+It can be implemented as a web-based application (Next.js + backend API).
+
+2.2 User Roles
+Role	Description
+Admin	Full access, configuration, project creation
+Project Manager	Manage projects, assign tasks, view reports
+Team Member	Update tasks, log actual work
+Viewer	Read-only access
+3. System Features
+3.1 Main Menu
+
+The system will contain 5 primary modules:
+
+Projects
+Resource Utilization
+Project Status Report
+Configuration
+Summary
+3.2 Projects Module
+Features:
+Display list of all projects
+Each project should be clickable
+Project detail view includes:
+Task hierarchy
+Progress tracking
+Assigned resources
+Project Structure:
+Project
+ ├── Epic
+ │    ├── Sprint
+ │    │    ├── Task
+ │    │    │    ├── Sub-task
+3.3 Task Management
+Features:
+Create/Edit/Delete:
+Epic
+Sprint
+Task
+Sub-task
+Assign:
+Owner
+Priority (Low, Medium, High)
+Status (To Do, In Progress, Completed)
+Add Actual Tracking Field:
+Estimated Hours
+Actual Hours
+Variance
+3.4 Resource Utilization Module
+Features:
+Track resource allocation per project
+View:
+Total assigned hours
+Actual worked hours
+Utilization %
+Sample Metrics:
+Utilization % = (Actual Hours / Available Hours) * 100
+Over/Under utilization indicators
+3.5 Project Status Report
+Features:
+View project-wise progress
+Status indicators:
+Not Started
+In Progress
+Completed
+Delayed
+Data Points:
+% completion
+Task status breakdown
+Timeline vs actual
+3.6 Summary Dashboard
+Features:
+High-level overview:
+Total projects
+Active vs completed
+Resource utilization snapshot
+Charts:
+Project progress
+Task distribution
+Workload per resource
+3.7 Configuration Module
+Features:
+Manage:
+Users & roles
+Task statuses
+Priority levels
+Project settings
+Define:
+Working hours per resource
+Sprint duration defaults
+4. Functional Requirements
+ID	Requirement
+FR-01	System must allow creation of projects
+FR-02	Each project must support hierarchical task structure
+FR-03	Users must be able to log actual work hours
+FR-04	System must calculate resource utilization
+FR-05	System must generate project status reports
+FR-06	Dashboard must show summary insights
+FR-07	Role-based access control must be enforced
+5. Non-Functional Requirements
+5.1 Performance
+System should support multiple concurrent users
+Dashboard load time < 3 seconds
+5.2 Scalability
+Should support growing number of projects and users
+5.3 Security
+Role-based authentication & authorization
+Secure API access
+5.4 Usability
+Clean UI (recommended: ShadCN UI + Next.js)
+Easy navigation between modules
+6. Data Model (High-Level)
+Entities:
+Project
+Epic
+Sprint
+Task
+Sub-task
+User
+Resource Allocation
+Time Logs
+7. Future Enhancements
+AI-based task estimation
+Predictive project delays
+Integration with tools (Jira, Slack, Git)
+Notification system
