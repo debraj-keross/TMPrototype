@@ -5,11 +5,17 @@
  * Task Management System API
  * OpenAPI spec version: 0.1.0
  */
+import type { UpdateSubtaskPriority } from "./updateSubtaskPriority";
 import type { UpdateSubtaskStatus } from "./updateSubtaskStatus";
+import type { UpdateSubtaskType } from "./updateSubtaskType";
 
 export interface UpdateSubtask {
   title?: string;
+  type?: UpdateSubtaskType;
   status?: UpdateSubtaskStatus;
+  priority?: UpdateSubtaskPriority;
   ownerId?: number | null;
   estimatedHours?: number;
+  startDate?: Date;
+  endDate?: Date;
 }

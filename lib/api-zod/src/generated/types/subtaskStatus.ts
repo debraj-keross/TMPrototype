@@ -11,5 +11,6 @@ export type SubtaskStatus = (typeof SubtaskStatus)[keyof typeof SubtaskStatus];
 export const SubtaskStatus = {
   todo: "todo",
   in_progress: "in_progress",
-  completed: "completed",
+  done: "done",
+  blocked: "blocked",
 } as const;

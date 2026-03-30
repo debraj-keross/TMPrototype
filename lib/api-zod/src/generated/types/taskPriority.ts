@@ -12,4 +12,5 @@ export const TaskPriority = {
   low: "low",
   medium: "medium",
   high: "high",
+  critical: "critical",
 } as const;

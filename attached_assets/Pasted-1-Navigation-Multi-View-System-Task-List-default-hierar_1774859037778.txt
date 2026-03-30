@@ -1,0 +1,111 @@
+1. Navigation & Multi-View System
+Task List (default hierarchical view)
+Gantt View (timeline visualization)
+Board View (Kanban: To Do / In Progress / Done)
+Resource Utilisation View
+Bug Tracker Module
+Seamless switching between views
+🔹 2. Hierarchical Work Structure (Core Architecture)
+Epic → Sprint → Task → Subtask
+Expand / Collapse tree view
+Parent-child relationship maintained across all levels
+Each level inherits context from the parent
+Clear visual nesting in UI
+🔹 3. Epic Management
+Create / Edit / Delete Epics
+Assign Epic owner
+Define Epic description & goals
+Track overall Epic progress (%)
+Link multiple Sprints to an Epic
+🔹 4. Sprint Management
+Create Sprint under a selected Epic
+Sprint attributes:
+Name
+Start Date / End Date
+Status (Planned / Active / Completed / Cancelled)
+Sprint filtering:
+Active Sprint
+Completed Sprint
+Cancelled Sprint
+Sprint-level actions:
+Complete Sprint
+Cancel Sprint
+Auto progress calculation based on tasks
+🔹 5. Task Management
+Create tasks under Sprint
+Task attributes:
+Name (mandatory)
+Type (Task / Bug / Story / Improvement)
+Priority (Low / Medium / High / Critical)
+State (To Do / In Progress / Done / Blocked)
+Start Date / End Date
+Planned Duration
+Actual Time Tracking ✅ (enhancement)
+Multi-user assignment
+Task dependency support (optional enhancement)
+🔹 6. Subtask Management
+Create subtasks under Task
+Subtask attributes:
+Name (mandatory)
+Assignee
+Status
+Start Date / End Date
+Priority & Type
+Time tracking support
+Works like checklist execution units
+🔹 7. Task List & Table Features
+Hierarchical display (Epic → Sprint → Task → Subtask)
+Columns:
+Task Name
+Type
+Priority
+Sprint Status
+State
+Start Date
+End Date
+Planned Duration
+Assignee
+Actions
+Expandable rows
+Inline visibility of status & priority
+Row-level action menu (⋯)
+🔹 8. Advanced Filtering & Controls
+Search bar (keyword-based filtering)
+Drag & drop grouping by columns
+Filters:
+By Epic
+By Sprint
+By Assignee
+By Status
+View toggle (Grid/List)
+Export / Download options
+🔹 9. Task & Issue Creation Module
+Modal-based creation UI
+Tab structure:
+Task Details
+Comments
+File Upload
+Task Details Form:
+Epic selection (NEW)
+Sprint selection (dependent on Epic)
+Task Name
+Assignee (multi-select with toggle)
+Start / End Date
+Planned Duration
+Type, Priority, State
+Description
+🔹 10. Resource & Collaboration Features
+Resource Utilisation View
+Assignee selection with search
+Multi-user assignment
+Comments module for discussions
+File upload support for attachments
+Team workload visibility (implied)
+🔹 11. System Intelligence & Reporting
+Progress tracking:
+Task → Sprint → Epic roll-up
+Planned vs Actual effort tracking
+Status-based reporting
+Gantt-based timeline insights
+Bug tracking integration
+Future-ready for analytics dashboard

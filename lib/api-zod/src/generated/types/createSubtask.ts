@@ -5,11 +5,17 @@
  * Task Management System API
  * OpenAPI spec version: 0.1.0
  */
+import type { CreateSubtaskPriority } from "./createSubtaskPriority";
 import type { CreateSubtaskStatus } from "./createSubtaskStatus";
+import type { CreateSubtaskType } from "./createSubtaskType";
 
 export interface CreateSubtask {
   title: string;
+  type?: CreateSubtaskType;
   status?: CreateSubtaskStatus;
+  priority?: CreateSubtaskPriority;
   ownerId?: number;
   estimatedHours?: number;
+  startDate?: Date;
+  endDate?: Date;
 }

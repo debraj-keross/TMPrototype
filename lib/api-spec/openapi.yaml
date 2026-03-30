@@ -752,6 +752,12 @@ components:
         description:
           type: string
           nullable: true
+        ownerId:
+          type: integer
+          nullable: true
+        ownerName:
+          type: string
+          nullable: true
         createdAt:
           type: string
           format: date-time
@@ -767,6 +773,12 @@ components:
         name:
           type: string
         description:
+          type: string
+          nullable: true
+        ownerId:
+          type: integer
+          nullable: true
+        ownerName:
           type: string
           nullable: true
         createdAt:
@@ -785,6 +797,8 @@ components:
           type: string
         description:
           type: string
+        ownerId:
+          type: integer
 
     UpdateEpic:
       type: object
@@ -793,10 +807,13 @@ components:
           type: string
         description:
           type: string
+        ownerId:
+          type: integer
+          nullable: true
 
     Sprint:
       type: object
-      required: [id, epicId, name, createdAt]
+      required: [id, epicId, name, status, createdAt]
       properties:
         id:
           type: integer
@@ -804,6 +821,9 @@ components:
           type: integer
         name:
           type: string
+        status:
+          type: string
+          enum: [planned, active, completed, cancelled]
         startDate:
           type: string
           format: date
@@ -818,7 +838,7 @@ components:
 
     SprintWithTasks:
       type: object
-      required: [id, epicId, name, createdAt, tasks]
+      required: [id, epicId, name, status, createdAt, tasks]
       properties:
         id:
           type: integer
@@ -826,6 +846,9 @@ components:
           type: integer
         name:
           type: string
+        status:
+          type: string
+          enum: [planned, active, completed, cancelled]
         startDate:
           type: string
           format: date
@@ -848,6 +871,9 @@ components:
       properties:
         name:
           type: string
+        status:
+          type: string
+          enum: [planned, active, completed, cancelled]
         startDate:
           type: string
           format: date
@@ -860,6 +886,9 @@ components:
       properties:
         name:
           type: string
+        status:
+          type: string
+          enum: [planned, active, completed, cancelled]
         startDate:
           type: string
           format: date
@@ -869,7 +898,7 @@ components:
 
     Task:
       type: object
-      required: [id, sprintId, title, status, priority, estimatedHours, actualHours, createdAt]
+      required: [id, sprintId, title, type, status, priority, estimatedHours, actualHours, createdAt]
       properties:
         id:
           type: integer
@@ -880,12 +909,15 @@ components:
         description:
           type: string
           nullable: true
+        type:
+          type: string
+          enum: [task, bug, story, improvement]
         status:
           type: string
-          enum: [todo, in_progress, completed]
+          enum: [todo, in_progress, done, blocked]
         priority:
           type: string
-          enum: [low, medium, high]
+          enum: [low, medium, high, critical]
         ownerId:
           type: integer
           nullable: true
@@ -896,17 +928,30 @@ components:
           type: number
         actualHours:
           type: number
+        startDate:
+          type: string
+          format: date
+          nullable: true
+        endDate:
+          type: string
+          format: date
+          nullable: true
+        plannedDuration:
+          type: number
+          nullable: true
         createdAt:
           type: string
           format: date-time
 
     TaskSummary:
       type: object
-      required: [id, title, status, priority, estimatedHours, actualHours]
+      required: [id, title, type, status, priority, estimatedHours, actualHours]
       properties:
         id:
           type: integer
         title:
+          type: string
+        type:
           type: string
         status:
           type: string
@@ -922,10 +967,25 @@ components:
           type: number
         actualHours:
           type: number
+        startDate:
+          type: string
+          format: date
+          nullable: true
+        endDate:
+          type: string
+          format: date
+          nullable: true
+        plannedDuration:
+          type: number
+          nullable: true
+        subtasks:
+          type: array
+          items:
+            $ref: "#/components/schemas/Subtask"
 
     TaskDetail:
       type: object
-      required: [id, sprintId, title, status, priority, estimatedHours, actualHours, createdAt, subtasks, timeLogs]
+      required: [id, sprintId, title, type, status, priority, estimatedHours, actualHours, createdAt, subtasks, timeLogs]
       properties:
         id:
           type: integer
@@ -936,6 +996,9 @@ components:
         description:
           type: string
           nullable: true
+        type:
+          type: string
+          enum: [task, bug, story, improvement]
         status:
           type: string
         priority:
@@ -950,6 +1013,17 @@ components:
           type: number
         actualHours:
           type: number
+        startDate:
+          type: string
+          format: date
+          nullable: true
+        endDate:
+          type: string
+          format: date
+          nullable: true
+        plannedDuration:
+          type: number
+          nullable: true
         createdAt:
           type: string
           format: date-time
@@ -970,15 +1044,26 @@ components:
           type: string
         description:
           type: string
+        type:
+          type: string
+          enum: [task, bug, story, improvement]
         status:
           type: string
-          enum: [todo, in_progress, completed]
+          enum: [todo, in_progress, done, blocked]
         priority:
           type: string
-          enum: [low, medium, high]
+          enum: [low, medium, high, critical]
         ownerId:
           type: integer
         estimatedHours:
+          type: number
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        plannedDuration:
           type: number
 
     UpdateTask:
@@ -988,21 +1073,32 @@ components:
           type: string
         description:
           type: string
+        type:
+          type: string
+          enum: [task, bug, story, improvement]
         status:
           type: string
-          enum: [todo, in_progress, completed]
+          enum: [todo, in_progress, done, blocked]
         priority:
           type: string
-          enum: [low, medium, high]
+          enum: [low, medium, high, critical]
         ownerId:
           type: integer
           nullable: true
         estimatedHours:
           type: number
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        plannedDuration:
+          type: number
 
     Subtask:
       type: object
-      required: [id, taskId, title, status, estimatedHours, actualHours, createdAt]
+      required: [id, taskId, title, type, status, priority, estimatedHours, actualHours, createdAt]
       properties:
         id:
           type: integer
@@ -1010,9 +1106,15 @@ components:
           type: integer
         title:
           type: string
+        type:
+          type: string
+          enum: [task, bug, story, improvement]
         status:
           type: string
-          enum: [todo, in_progress, completed]
+          enum: [todo, in_progress, done, blocked]
+        priority:
+          type: string
+          enum: [low, medium, high, critical]
         ownerId:
           type: integer
           nullable: true
@@ -1023,6 +1125,14 @@ components:
           type: number
         actualHours:
           type: number
+        startDate:
+          type: string
+          format: date
+          nullable: true
+        endDate:
+          type: string
+          format: date
+          nullable: true
         createdAt:
           type: string
           format: date-time
@@ -1033,27 +1143,51 @@ components:
       properties:
         title:
           type: string
+        type:
+          type: string
+          enum: [task, bug, story, improvement]
         status:
           type: string
-          enum: [todo, in_progress, completed]
+          enum: [todo, in_progress, done, blocked]
+        priority:
+          type: string
+          enum: [low, medium, high, critical]
         ownerId:
           type: integer
         estimatedHours:
           type: number
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
 
     UpdateSubtask:
       type: object
       properties:
         title:
           type: string
+        type:
+          type: string
+          enum: [task, bug, story, improvement]
         status:
           type: string
-          enum: [todo, in_progress, completed]
+          enum: [todo, in_progress, done, blocked]
+        priority:
+          type: string
+          enum: [low, medium, high, critical]
         ownerId:
           type: integer
           nullable: true
         estimatedHours:
           type: number
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
 
     User:
       type: object

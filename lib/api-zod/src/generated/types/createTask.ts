@@ -7,12 +7,17 @@
  */
 import type { CreateTaskPriority } from "./createTaskPriority";
 import type { CreateTaskStatus } from "./createTaskStatus";
+import type { CreateTaskType } from "./createTaskType";
 
 export interface CreateTask {
   title: string;
   description?: string;
+  type?: CreateTaskType;
   status?: CreateTaskStatus;
   priority?: CreateTaskPriority;
   ownerId?: number;
   estimatedHours?: number;
+  startDate?: Date;
+  endDate?: Date;
+  plannedDuration?: number;
 }

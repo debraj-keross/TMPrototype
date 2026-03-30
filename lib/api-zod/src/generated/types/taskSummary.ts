@@ -5,14 +5,20 @@
  * Task Management System API
  * OpenAPI spec version: 0.1.0
  */
+import type { Subtask } from "./subtask";
 
 export interface TaskSummary {
   id: number;
   title: string;
+  type: string;
   status: string;
   priority: string;
   ownerId?: number | null;
   ownerName?: string | null;
   estimatedHours: number;
   actualHours: number;
+  startDate?: Date | null;
+  endDate?: Date | null;
+  plannedDuration?: number | null;
+  subtasks?: Subtask[];
 }

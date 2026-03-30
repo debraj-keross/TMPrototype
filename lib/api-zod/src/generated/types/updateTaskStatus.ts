@@ -12,5 +12,6 @@ export type UpdateTaskStatus =
 export const UpdateTaskStatus = {
   todo: "todo",
   in_progress: "in_progress",
-  completed: "completed",
+  done: "done",
+  blocked: "blocked",
 } as const;

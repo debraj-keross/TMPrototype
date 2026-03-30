@@ -18,10 +18,12 @@ export function formatDate(dateString?: string | null) {
 export function getStatusColor(status: string) {
   switch (status.toLowerCase()) {
     case 'completed':
+    case 'done':
       return 'bg-success/15 text-success border-success/30';
     case 'in_progress':
       return 'bg-primary/15 text-primary border-primary/30';
     case 'delayed':
+    case 'blocked':
       return 'bg-destructive/15 text-destructive border-destructive/30';
     case 'not_started':
     case 'todo':
@@ -32,6 +34,8 @@ export function getStatusColor(status: string) {
 
 export function getPriorityColor(priority: string) {
   switch (priority.toLowerCase()) {
+    case 'critical':
+      return 'text-red-400 bg-red-500/15 border-red-500/30';
     case 'high':
       return 'text-destructive bg-destructive/10';
     case 'medium':

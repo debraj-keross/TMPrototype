@@ -5,9 +5,11 @@
  * Task Management System API
  * OpenAPI spec version: 0.1.0
  */
+import type { UpdateSprintStatus } from "./updateSprintStatus";
 
 export interface UpdateSprint {
   name?: string;
+  status?: UpdateSprintStatus;
   startDate?: Date;
   endDate?: Date;
 }

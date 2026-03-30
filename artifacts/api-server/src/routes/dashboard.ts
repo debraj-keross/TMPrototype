@@ -29,7 +29,7 @@ router.get("/dashboard/summary", async (_req, res): Promise<void> => {
   for (const row of taskStats) {
     totalTasks += Number(row.count);
     totalEstimatedHours += Number(row.estimatedHours);
-    if (row.status === "completed") completedTasks = Number(row.count);
+    if (row.status === "completed" || row.status === "done") completedTasks += Number(row.count);
     taskDistribution.push({ status: row.status, count: Number(row.count) });
   }
 
@@ -159,7 +159,7 @@ router.get("/dashboard/project-status", async (_req, res): Promise<void> => {
         const count = Number(row.count);
         totalTasks += count;
         estimatedHours += Number(row.estimatedHours);
-        if (row.status === "completed") completedTasks = count;
+        if (row.status === "completed" || row.status === "done") completedTasks = count;
         else if (row.status === "in_progress") inProgressTasks = count;
         else todoTasks = count;
       }
@@ -243,7 +243,7 @@ router.get("/dashboard/project-status/:id", async (req, res): Promise<void> => {
         .where(eq(tasksTable.sprintId, sprint.id));
 
       const totalTasks = tasks.length;
-      const completedTasks = tasks.filter(t => t.status === "completed").length;
+      const completedTasks = tasks.filter(t => t.status === "completed" || t.status === "done").length;
       const progress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
 
       const today = new Date().toISOString().split("T")[0];

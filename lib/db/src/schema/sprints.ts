@@ -7,6 +7,7 @@ export const sprintsTable = pgTable("sprints", {
   id: serial("id").primaryKey(),
   epicId: integer("epic_id").notNull().references(() => epicsTable.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
+  status: text("status").notNull().default("planned"),
   startDate: date("start_date"),
   endDate: date("end_date"),
   createdAt: timestamp("created_at").defaultNow().notNull(),

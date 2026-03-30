@@ -1,4 +1,4 @@
-import { pgTable, serial, text, integer, real, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, integer, real, timestamp, date } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { sprintsTable } from "./sprints";
@@ -9,10 +9,14 @@ export const tasksTable = pgTable("tasks", {
   sprintId: integer("sprint_id").notNull().references(() => sprintsTable.id, { onDelete: "cascade" }),
   title: text("title").notNull(),
   description: text("description"),
+  type: text("type").notNull().default("task"),
   status: text("status").notNull().default("todo"),
   priority: text("priority").notNull().default("medium"),
   ownerId: integer("owner_id").references(() => usersTable.id, { onDelete: "set null" }),
   estimatedHours: real("estimated_hours").notNull().default(0),
+  startDate: date("start_date"),
+  endDate: date("end_date"),
+  plannedDuration: real("planned_duration"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

@@ -9,4 +9,5 @@
 export interface UpdateEpic {
   name?: string;
   description?: string;
+  ownerId?: number | null;
 }

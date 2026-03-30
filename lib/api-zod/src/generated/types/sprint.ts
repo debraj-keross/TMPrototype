@@ -5,11 +5,13 @@
  * Task Management System API
  * OpenAPI spec version: 0.1.0
  */
+import type { SprintStatus } from "./sprintStatus";
 
 export interface Sprint {
   id: number;
   epicId: number;
   name: string;
+  status: SprintStatus;
   startDate?: Date | null;
   endDate?: Date | null;
   createdAt: Date;

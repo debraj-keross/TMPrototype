@@ -11,5 +11,7 @@ export interface Epic {
   projectId: number;
   name: string;
   description?: string | null;
+  ownerId?: number | null;
+  ownerName?: string | null;
   createdAt: Date;
 }

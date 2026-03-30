@@ -25,11 +25,15 @@ router.get("/sprints/:sprintId/tasks", async (req, res): Promise<void> => {
       sprintId: tasksTable.sprintId,
       title: tasksTable.title,
       description: tasksTable.description,
+      type: tasksTable.type,
       status: tasksTable.status,
       priority: tasksTable.priority,
       ownerId: tasksTable.ownerId,
       ownerName: usersTable.name,
       estimatedHours: tasksTable.estimatedHours,
+      startDate: tasksTable.startDate,
+      endDate: tasksTable.endDate,
+      plannedDuration: tasksTable.plannedDuration,
       actualHours: sql<number>`COALESCE((SELECT SUM(${timeLogsTable.hours}) FROM ${timeLogsTable} WHERE ${timeLogsTable.taskId} = ${tasksTable.id}), 0)`,
       createdAt: tasksTable.createdAt,
     })
@@ -52,7 +56,7 @@ router.post("/sprints/:sprintId/tasks", async (req, res): Promise<void> => {
     return;
   }
   const [task] = await db.insert(tasksTable).values({ ...parsed.data, sprintId: params.data.sprintId }).returning();
-  res.status(201).json({ ...task, actualHours: 0, ownerName: null });
+  res.status(201).json({ ...task, actualHours: 0, ownerName: null, subtasks: [] });
 });
 
 router.get("/tasks/:id", async (req, res): Promise<void> => {
@@ -68,11 +72,15 @@ router.get("/tasks/:id", async (req, res): Promise<void> => {
       sprintId: tasksTable.sprintId,
       title: tasksTable.title,
       description: tasksTable.description,
+      type: tasksTable.type,
       status: tasksTable.status,
       priority: tasksTable.priority,
       ownerId: tasksTable.ownerId,
       ownerName: usersTable.name,
       estimatedHours: tasksTable.estimatedHours,
+      startDate: tasksTable.startDate,
+      endDate: tasksTable.endDate,
+      plannedDuration: tasksTable.plannedDuration,
       actualHours: sql<number>`COALESCE((SELECT SUM(tl.hours) FROM time_logs tl WHERE tl.task_id = ${tasksTable.id}), 0)`,
       createdAt: tasksTable.createdAt,
     })
@@ -90,10 +98,14 @@ router.get("/tasks/:id", async (req, res): Promise<void> => {
       id: subtasksTable.id,
       taskId: subtasksTable.taskId,
       title: subtasksTable.title,
+      type: subtasksTable.type,
       status: subtasksTable.status,
+      priority: subtasksTable.priority,
       ownerId: subtasksTable.ownerId,
       ownerName: usersTable.name,
       estimatedHours: subtasksTable.estimatedHours,
+      startDate: subtasksTable.startDate,
+      endDate: subtasksTable.endDate,
       actualHours: sql<number>`COALESCE((SELECT SUM(tl2.hours) FROM time_logs tl2 WHERE tl2.subtask_id = ${subtasksTable.id}), 0)`,
       createdAt: subtasksTable.createdAt,
     })

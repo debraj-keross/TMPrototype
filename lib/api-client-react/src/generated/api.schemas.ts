@@ -64,21 +64,81 @@ export interface UpdateProject {
   endDate?: string;
 }
 
+export type SprintWithTasksStatus =
+  (typeof SprintWithTasksStatus)[keyof typeof SprintWithTasksStatus];
+
+export const SprintWithTasksStatus = {
+  planned: "planned",
+  active: "active",
+  completed: "completed",
+  cancelled: "cancelled",
+} as const;
+
+export type SubtaskType = (typeof SubtaskType)[keyof typeof SubtaskType];
+
+export const SubtaskType = {
+  task: "task",
+  bug: "bug",
+  story: "story",
+  improvement: "improvement",
+} as const;
+
+export type SubtaskStatus = (typeof SubtaskStatus)[keyof typeof SubtaskStatus];
+
+export const SubtaskStatus = {
+  todo: "todo",
+  in_progress: "in_progress",
+  done: "done",
+  blocked: "blocked",
+} as const;
+
+export type SubtaskPriority =
+  (typeof SubtaskPriority)[keyof typeof SubtaskPriority];
+
+export const SubtaskPriority = {
+  low: "low",
+  medium: "medium",
+  high: "high",
+  critical: "critical",
+} as const;
+
+export interface Subtask {
+  id: number;
+  taskId: number;
+  title: string;
+  type: SubtaskType;
+  status: SubtaskStatus;
+  priority: SubtaskPriority;
+  ownerId?: number | null;
+  ownerName?: string | null;
+  estimatedHours: number;
+  actualHours: number;
+  startDate?: string | null;
+  endDate?: string | null;
+  createdAt: string;
+}
+
 export interface TaskSummary {
   id: number;
   title: string;
+  type: string;
   status: string;
   priority: string;
   ownerId?: number | null;
   ownerName?: string | null;
   estimatedHours: number;
   actualHours: number;
+  startDate?: string | null;
+  endDate?: string | null;
+  plannedDuration?: number | null;
+  subtasks?: Subtask[];
 }
 
 export interface SprintWithTasks {
   id: number;
   epicId: number;
   name: string;
+  status: SprintWithTasksStatus;
   startDate?: string | null;
   endDate?: string | null;
   createdAt: string;
@@ -90,6 +150,8 @@ export interface EpicWithSprints {
   projectId: number;
   name: string;
   description?: string | null;
+  ownerId?: number | null;
+  ownerName?: string | null;
   createdAt: string;
   sprints: SprintWithTasks[];
 }
@@ -121,46 +183,92 @@ export interface Epic {
   projectId: number;
   name: string;
   description?: string | null;
+  ownerId?: number | null;
+  ownerName?: string | null;
   createdAt: string;
 }
 
 export interface CreateEpic {
   name: string;
   description?: string;
+  ownerId?: number;
 }
 
 export interface UpdateEpic {
   name?: string;
   description?: string;
+  ownerId?: number | null;
 }
+
+export type SprintStatus = (typeof SprintStatus)[keyof typeof SprintStatus];
+
+export const SprintStatus = {
+  planned: "planned",
+  active: "active",
+  completed: "completed",
+  cancelled: "cancelled",
+} as const;
 
 export interface Sprint {
   id: number;
   epicId: number;
   name: string;
+  status: SprintStatus;
   startDate?: string | null;
   endDate?: string | null;
   createdAt: string;
 }
 
+export type CreateSprintStatus =
+  (typeof CreateSprintStatus)[keyof typeof CreateSprintStatus];
+
+export const CreateSprintStatus = {
+  planned: "planned",
+  active: "active",
+  completed: "completed",
+  cancelled: "cancelled",
+} as const;
+
 export interface CreateSprint {
   name: string;
+  status?: CreateSprintStatus;
   startDate?: string;
   endDate?: string;
 }
 
+export type UpdateSprintStatus =
+  (typeof UpdateSprintStatus)[keyof typeof UpdateSprintStatus];
+
+export const UpdateSprintStatus = {
+  planned: "planned",
+  active: "active",
+  completed: "completed",
+  cancelled: "cancelled",
+} as const;
+
 export interface UpdateSprint {
   name?: string;
+  status?: UpdateSprintStatus;
   startDate?: string;
   endDate?: string;
 }
+
+export type TaskType = (typeof TaskType)[keyof typeof TaskType];
+
+export const TaskType = {
+  task: "task",
+  bug: "bug",
+  story: "story",
+  improvement: "improvement",
+} as const;
 
 export type TaskStatus = (typeof TaskStatus)[keyof typeof TaskStatus];
 
 export const TaskStatus = {
   todo: "todo",
   in_progress: "in_progress",
-  completed: "completed",
+  done: "done",
+  blocked: "blocked",
 } as const;
 
 export type TaskPriority = (typeof TaskPriority)[keyof typeof TaskPriority];
@@ -169,6 +277,7 @@ export const TaskPriority = {
   low: "low",
   medium: "medium",
   high: "high",
+  critical: "critical",
 } as const;
 
 export interface Task {
@@ -176,34 +285,28 @@ export interface Task {
   sprintId: number;
   title: string;
   description?: string | null;
+  type: TaskType;
   status: TaskStatus;
   priority: TaskPriority;
   ownerId?: number | null;
   ownerName?: string | null;
   estimatedHours: number;
   actualHours: number;
+  startDate?: string | null;
+  endDate?: string | null;
+  plannedDuration?: number | null;
   createdAt: string;
 }
 
-export type SubtaskStatus = (typeof SubtaskStatus)[keyof typeof SubtaskStatus];
+export type TaskDetailType =
+  (typeof TaskDetailType)[keyof typeof TaskDetailType];
 
-export const SubtaskStatus = {
-  todo: "todo",
-  in_progress: "in_progress",
-  completed: "completed",
+export const TaskDetailType = {
+  task: "task",
+  bug: "bug",
+  story: "story",
+  improvement: "improvement",
 } as const;
-
-export interface Subtask {
-  id: number;
-  taskId: number;
-  title: string;
-  status: SubtaskStatus;
-  ownerId?: number | null;
-  ownerName?: string | null;
-  estimatedHours: number;
-  actualHours: number;
-  createdAt: string;
-}
 
 export interface TimeLog {
   id: number;
@@ -222,16 +325,30 @@ export interface TaskDetail {
   sprintId: number;
   title: string;
   description?: string | null;
+  type: TaskDetailType;
   status: string;
   priority: string;
   ownerId?: number | null;
   ownerName?: string | null;
   estimatedHours: number;
   actualHours: number;
+  startDate?: string | null;
+  endDate?: string | null;
+  plannedDuration?: number | null;
   createdAt: string;
   subtasks: Subtask[];
   timeLogs: TimeLog[];
 }
+
+export type CreateTaskType =
+  (typeof CreateTaskType)[keyof typeof CreateTaskType];
+
+export const CreateTaskType = {
+  task: "task",
+  bug: "bug",
+  story: "story",
+  improvement: "improvement",
+} as const;
 
 export type CreateTaskStatus =
   (typeof CreateTaskStatus)[keyof typeof CreateTaskStatus];
@@ -239,7 +356,8 @@ export type CreateTaskStatus =
 export const CreateTaskStatus = {
   todo: "todo",
   in_progress: "in_progress",
-  completed: "completed",
+  done: "done",
+  blocked: "blocked",
 } as const;
 
 export type CreateTaskPriority =
@@ -249,16 +367,31 @@ export const CreateTaskPriority = {
   low: "low",
   medium: "medium",
   high: "high",
+  critical: "critical",
 } as const;
 
 export interface CreateTask {
   title: string;
   description?: string;
+  type?: CreateTaskType;
   status?: CreateTaskStatus;
   priority?: CreateTaskPriority;
   ownerId?: number;
   estimatedHours?: number;
+  startDate?: string;
+  endDate?: string;
+  plannedDuration?: number;
 }
+
+export type UpdateTaskType =
+  (typeof UpdateTaskType)[keyof typeof UpdateTaskType];
+
+export const UpdateTaskType = {
+  task: "task",
+  bug: "bug",
+  story: "story",
+  improvement: "improvement",
+} as const;
 
 export type UpdateTaskStatus =
   (typeof UpdateTaskStatus)[keyof typeof UpdateTaskStatus];
@@ -266,7 +399,8 @@ export type UpdateTaskStatus =
 export const UpdateTaskStatus = {
   todo: "todo",
   in_progress: "in_progress",
-  completed: "completed",
+  done: "done",
+  blocked: "blocked",
 } as const;
 
 export type UpdateTaskPriority =
@@ -276,16 +410,31 @@ export const UpdateTaskPriority = {
   low: "low",
   medium: "medium",
   high: "high",
+  critical: "critical",
 } as const;
 
 export interface UpdateTask {
   title?: string;
   description?: string;
+  type?: UpdateTaskType;
   status?: UpdateTaskStatus;
   priority?: UpdateTaskPriority;
   ownerId?: number | null;
   estimatedHours?: number;
+  startDate?: string;
+  endDate?: string;
+  plannedDuration?: number;
 }
+
+export type CreateSubtaskType =
+  (typeof CreateSubtaskType)[keyof typeof CreateSubtaskType];
+
+export const CreateSubtaskType = {
+  task: "task",
+  bug: "bug",
+  story: "story",
+  improvement: "improvement",
+} as const;
 
 export type CreateSubtaskStatus =
   (typeof CreateSubtaskStatus)[keyof typeof CreateSubtaskStatus];
@@ -293,15 +442,40 @@ export type CreateSubtaskStatus =
 export const CreateSubtaskStatus = {
   todo: "todo",
   in_progress: "in_progress",
-  completed: "completed",
+  done: "done",
+  blocked: "blocked",
+} as const;
+
+export type CreateSubtaskPriority =
+  (typeof CreateSubtaskPriority)[keyof typeof CreateSubtaskPriority];
+
+export const CreateSubtaskPriority = {
+  low: "low",
+  medium: "medium",
+  high: "high",
+  critical: "critical",
 } as const;
 
 export interface CreateSubtask {
   title: string;
+  type?: CreateSubtaskType;
   status?: CreateSubtaskStatus;
+  priority?: CreateSubtaskPriority;
   ownerId?: number;
   estimatedHours?: number;
+  startDate?: string;
+  endDate?: string;
 }
+
+export type UpdateSubtaskType =
+  (typeof UpdateSubtaskType)[keyof typeof UpdateSubtaskType];
+
+export const UpdateSubtaskType = {
+  task: "task",
+  bug: "bug",
+  story: "story",
+  improvement: "improvement",
+} as const;
 
 export type UpdateSubtaskStatus =
   (typeof UpdateSubtaskStatus)[keyof typeof UpdateSubtaskStatus];
@@ -309,14 +483,29 @@ export type UpdateSubtaskStatus =
 export const UpdateSubtaskStatus = {
   todo: "todo",
   in_progress: "in_progress",
-  completed: "completed",
+  done: "done",
+  blocked: "blocked",
+} as const;
+
+export type UpdateSubtaskPriority =
+  (typeof UpdateSubtaskPriority)[keyof typeof UpdateSubtaskPriority];
+
+export const UpdateSubtaskPriority = {
+  low: "low",
+  medium: "medium",
+  high: "high",
+  critical: "critical",
 } as const;
 
 export interface UpdateSubtask {
   title?: string;
+  type?: UpdateSubtaskType;
   status?: UpdateSubtaskStatus;
+  priority?: UpdateSubtaskPriority;
   ownerId?: number | null;
   estimatedHours?: number;
+  startDate?: string;
+  endDate?: string;
 }
 
 export type UserRole = (typeof UserRole)[keyof typeof UserRole];

@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { Subtask } from "./subtask";
+import type { TaskDetailType } from "./taskDetailType";
 import type { TimeLog } from "./timeLog";
 
 export interface TaskDetail {
@@ -13,12 +14,16 @@ export interface TaskDetail {
   sprintId: number;
   title: string;
   description?: string | null;
+  type: TaskDetailType;
   status: string;
   priority: string;
   ownerId?: number | null;
   ownerName?: string | null;
   estimatedHours: number;
   actualHours: number;
+  startDate?: Date | null;
+  endDate?: Date | null;
+  plannedDuration?: number | null;
   createdAt: Date;
   subtasks: Subtask[];
   timeLogs: TimeLog[];

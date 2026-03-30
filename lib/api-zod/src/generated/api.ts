@@ -62,12 +62,15 @@ export const GetProjectResponse = zod.object({
       projectId: zod.number(),
       name: zod.string(),
       description: zod.string().nullish(),
+      ownerId: zod.number().nullish(),
+      ownerName: zod.string().nullish(),
       createdAt: zod.coerce.date(),
       sprints: zod.array(
         zod.object({
           id: zod.number(),
           epicId: zod.number(),
           name: zod.string(),
+          status: zod.enum(["planned", "active", "completed", "cancelled"]),
           startDate: zod.coerce.date().nullish(),
           endDate: zod.coerce.date().nullish(),
           createdAt: zod.coerce.date(),
@@ -75,12 +78,40 @@ export const GetProjectResponse = zod.object({
             zod.object({
               id: zod.number(),
               title: zod.string(),
+              type: zod.string(),
               status: zod.string(),
               priority: zod.string(),
               ownerId: zod.number().nullish(),
               ownerName: zod.string().nullish(),
               estimatedHours: zod.number(),
               actualHours: zod.number(),
+              startDate: zod.coerce.date().nullish(),
+              endDate: zod.coerce.date().nullish(),
+              plannedDuration: zod.number().nullish(),
+              subtasks: zod
+                .array(
+                  zod.object({
+                    id: zod.number(),
+                    taskId: zod.number(),
+                    title: zod.string(),
+                    type: zod.enum(["task", "bug", "story", "improvement"]),
+                    status: zod.enum([
+                      "todo",
+                      "in_progress",
+                      "done",
+                      "blocked",
+                    ]),
+                    priority: zod.enum(["low", "medium", "high", "critical"]),
+                    ownerId: zod.number().nullish(),
+                    ownerName: zod.string().nullish(),
+                    estimatedHours: zod.number(),
+                    actualHours: zod.number(),
+                    startDate: zod.coerce.date().nullish(),
+                    endDate: zod.coerce.date().nullish(),
+                    createdAt: zod.coerce.date(),
+                  }),
+                )
+                .optional(),
             }),
           ),
         }),
@@ -144,6 +175,8 @@ export const ListEpicsResponseItem = zod.object({
   projectId: zod.number(),
   name: zod.string(),
   description: zod.string().nullish(),
+  ownerId: zod.number().nullish(),
+  ownerName: zod.string().nullish(),
   createdAt: zod.coerce.date(),
 });
 export const ListEpicsResponse = zod.array(ListEpicsResponseItem);
@@ -158,6 +191,7 @@ export const CreateEpicParams = zod.object({
 export const CreateEpicBody = zod.object({
   name: zod.string(),
   description: zod.string().optional(),
+  ownerId: zod.number().optional(),
 });
 
 /**
@@ -170,6 +204,7 @@ export const UpdateEpicParams = zod.object({
 export const UpdateEpicBody = zod.object({
   name: zod.string().optional(),
   description: zod.string().optional(),
+  ownerId: zod.number().nullish(),
 });
 
 export const UpdateEpicResponse = zod.object({
@@ -177,6 +212,8 @@ export const UpdateEpicResponse = zod.object({
   projectId: zod.number(),
   name: zod.string(),
   description: zod.string().nullish(),
+  ownerId: zod.number().nullish(),
+  ownerName: zod.string().nullish(),
   createdAt: zod.coerce.date(),
 });
 
@@ -198,6 +235,7 @@ export const ListSprintsResponseItem = zod.object({
   id: zod.number(),
   epicId: zod.number(),
   name: zod.string(),
+  status: zod.enum(["planned", "active", "completed", "cancelled"]),
   startDate: zod.coerce.date().nullish(),
   endDate: zod.coerce.date().nullish(),
   createdAt: zod.coerce.date(),
@@ -213,6 +251,7 @@ export const CreateSprintParams = zod.object({
 
 export const CreateSprintBody = zod.object({
   name: zod.string(),
+  status: zod.enum(["planned", "active", "completed", "cancelled"]).optional(),
   startDate: zod.coerce.date().optional(),
   endDate: zod.coerce.date().optional(),
 });
@@ -226,6 +265,7 @@ export const UpdateSprintParams = zod.object({
 
 export const UpdateSprintBody = zod.object({
   name: zod.string().optional(),
+  status: zod.enum(["planned", "active", "completed", "cancelled"]).optional(),
   startDate: zod.coerce.date().optional(),
   endDate: zod.coerce.date().optional(),
 });
@@ -234,6 +274,7 @@ export const UpdateSprintResponse = zod.object({
   id: zod.number(),
   epicId: zod.number(),
   name: zod.string(),
+  status: zod.enum(["planned", "active", "completed", "cancelled"]),
   startDate: zod.coerce.date().nullish(),
   endDate: zod.coerce.date().nullish(),
   createdAt: zod.coerce.date(),
@@ -258,12 +299,16 @@ export const ListTasksResponseItem = zod.object({
   sprintId: zod.number(),
   title: zod.string(),
   description: zod.string().nullish(),
-  status: zod.enum(["todo", "in_progress", "completed"]),
-  priority: zod.enum(["low", "medium", "high"]),
+  type: zod.enum(["task", "bug", "story", "improvement"]),
+  status: zod.enum(["todo", "in_progress", "done", "blocked"]),
+  priority: zod.enum(["low", "medium", "high", "critical"]),
   ownerId: zod.number().nullish(),
   ownerName: zod.string().nullish(),
   estimatedHours: zod.number(),
   actualHours: zod.number(),
+  startDate: zod.coerce.date().nullish(),
+  endDate: zod.coerce.date().nullish(),
+  plannedDuration: zod.number().nullish(),
   createdAt: zod.coerce.date(),
 });
 export const ListTasksResponse = zod.array(ListTasksResponseItem);
@@ -278,10 +323,14 @@ export const CreateTaskParams = zod.object({
 export const CreateTaskBody = zod.object({
   title: zod.string(),
   description: zod.string().optional(),
-  status: zod.enum(["todo", "in_progress", "completed"]).optional(),
-  priority: zod.enum(["low", "medium", "high"]).optional(),
+  type: zod.enum(["task", "bug", "story", "improvement"]).optional(),
+  status: zod.enum(["todo", "in_progress", "done", "blocked"]).optional(),
+  priority: zod.enum(["low", "medium", "high", "critical"]).optional(),
   ownerId: zod.number().optional(),
   estimatedHours: zod.number().optional(),
+  startDate: zod.coerce.date().optional(),
+  endDate: zod.coerce.date().optional(),
+  plannedDuration: zod.number().optional(),
 });
 
 /**
@@ -296,23 +345,31 @@ export const GetTaskResponse = zod.object({
   sprintId: zod.number(),
   title: zod.string(),
   description: zod.string().nullish(),
+  type: zod.enum(["task", "bug", "story", "improvement"]),
   status: zod.string(),
   priority: zod.string(),
   ownerId: zod.number().nullish(),
   ownerName: zod.string().nullish(),
   estimatedHours: zod.number(),
   actualHours: zod.number(),
+  startDate: zod.coerce.date().nullish(),
+  endDate: zod.coerce.date().nullish(),
+  plannedDuration: zod.number().nullish(),
   createdAt: zod.coerce.date(),
   subtasks: zod.array(
     zod.object({
       id: zod.number(),
       taskId: zod.number(),
       title: zod.string(),
-      status: zod.enum(["todo", "in_progress", "completed"]),
+      type: zod.enum(["task", "bug", "story", "improvement"]),
+      status: zod.enum(["todo", "in_progress", "done", "blocked"]),
+      priority: zod.enum(["low", "medium", "high", "critical"]),
       ownerId: zod.number().nullish(),
       ownerName: zod.string().nullish(),
       estimatedHours: zod.number(),
       actualHours: zod.number(),
+      startDate: zod.coerce.date().nullish(),
+      endDate: zod.coerce.date().nullish(),
       createdAt: zod.coerce.date(),
     }),
   ),
@@ -341,10 +398,14 @@ export const UpdateTaskParams = zod.object({
 export const UpdateTaskBody = zod.object({
   title: zod.string().optional(),
   description: zod.string().optional(),
-  status: zod.enum(["todo", "in_progress", "completed"]).optional(),
-  priority: zod.enum(["low", "medium", "high"]).optional(),
+  type: zod.enum(["task", "bug", "story", "improvement"]).optional(),
+  status: zod.enum(["todo", "in_progress", "done", "blocked"]).optional(),
+  priority: zod.enum(["low", "medium", "high", "critical"]).optional(),
   ownerId: zod.number().nullish(),
   estimatedHours: zod.number().optional(),
+  startDate: zod.coerce.date().optional(),
+  endDate: zod.coerce.date().optional(),
+  plannedDuration: zod.number().optional(),
 });
 
 export const UpdateTaskResponse = zod.object({
@@ -352,12 +413,16 @@ export const UpdateTaskResponse = zod.object({
   sprintId: zod.number(),
   title: zod.string(),
   description: zod.string().nullish(),
-  status: zod.enum(["todo", "in_progress", "completed"]),
-  priority: zod.enum(["low", "medium", "high"]),
+  type: zod.enum(["task", "bug", "story", "improvement"]),
+  status: zod.enum(["todo", "in_progress", "done", "blocked"]),
+  priority: zod.enum(["low", "medium", "high", "critical"]),
   ownerId: zod.number().nullish(),
   ownerName: zod.string().nullish(),
   estimatedHours: zod.number(),
   actualHours: zod.number(),
+  startDate: zod.coerce.date().nullish(),
+  endDate: zod.coerce.date().nullish(),
+  plannedDuration: zod.number().nullish(),
   createdAt: zod.coerce.date(),
 });
 
@@ -379,11 +444,15 @@ export const ListSubtasksResponseItem = zod.object({
   id: zod.number(),
   taskId: zod.number(),
   title: zod.string(),
-  status: zod.enum(["todo", "in_progress", "completed"]),
+  type: zod.enum(["task", "bug", "story", "improvement"]),
+  status: zod.enum(["todo", "in_progress", "done", "blocked"]),
+  priority: zod.enum(["low", "medium", "high", "critical"]),
   ownerId: zod.number().nullish(),
   ownerName: zod.string().nullish(),
   estimatedHours: zod.number(),
   actualHours: zod.number(),
+  startDate: zod.coerce.date().nullish(),
+  endDate: zod.coerce.date().nullish(),
   createdAt: zod.coerce.date(),
 });
 export const ListSubtasksResponse = zod.array(ListSubtasksResponseItem);
@@ -397,9 +466,13 @@ export const CreateSubtaskParams = zod.object({
 
 export const CreateSubtaskBody = zod.object({
   title: zod.string(),
-  status: zod.enum(["todo", "in_progress", "completed"]).optional(),
+  type: zod.enum(["task", "bug", "story", "improvement"]).optional(),
+  status: zod.enum(["todo", "in_progress", "done", "blocked"]).optional(),
+  priority: zod.enum(["low", "medium", "high", "critical"]).optional(),
   ownerId: zod.number().optional(),
   estimatedHours: zod.number().optional(),
+  startDate: zod.coerce.date().optional(),
+  endDate: zod.coerce.date().optional(),
 });
 
 /**
@@ -411,20 +484,28 @@ export const UpdateSubtaskParams = zod.object({
 
 export const UpdateSubtaskBody = zod.object({
   title: zod.string().optional(),
-  status: zod.enum(["todo", "in_progress", "completed"]).optional(),
+  type: zod.enum(["task", "bug", "story", "improvement"]).optional(),
+  status: zod.enum(["todo", "in_progress", "done", "blocked"]).optional(),
+  priority: zod.enum(["low", "medium", "high", "critical"]).optional(),
   ownerId: zod.number().nullish(),
   estimatedHours: zod.number().optional(),
+  startDate: zod.coerce.date().optional(),
+  endDate: zod.coerce.date().optional(),
 });
 
 export const UpdateSubtaskResponse = zod.object({
   id: zod.number(),
   taskId: zod.number(),
   title: zod.string(),
-  status: zod.enum(["todo", "in_progress", "completed"]),
+  type: zod.enum(["task", "bug", "story", "improvement"]),
+  status: zod.enum(["todo", "in_progress", "done", "blocked"]),
+  priority: zod.enum(["low", "medium", "high", "critical"]),
   ownerId: zod.number().nullish(),
   ownerName: zod.string().nullish(),
   estimatedHours: zod.number(),
   actualHours: zod.number(),
+  startDate: zod.coerce.date().nullish(),
+  endDate: zod.coerce.date().nullish(),
   createdAt: zod.coerce.date(),
 });
 

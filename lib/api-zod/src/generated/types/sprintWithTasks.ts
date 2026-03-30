@@ -5,12 +5,14 @@
  * Task Management System API
  * OpenAPI spec version: 0.1.0
  */
+import type { SprintWithTasksStatus } from "./sprintWithTasksStatus";
 import type { TaskSummary } from "./taskSummary";
 
 export interface SprintWithTasks {
   id: number;
   epicId: number;
   name: string;
+  status: SprintWithTasksStatus;
   startDate?: Date | null;
   endDate?: Date | null;
   createdAt: Date;

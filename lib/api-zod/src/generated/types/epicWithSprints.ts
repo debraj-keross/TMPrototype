@@ -12,6 +12,8 @@ export interface EpicWithSprints {
   projectId: number;
   name: string;
   description?: string | null;
+  ownerId?: number | null;
+  ownerName?: string | null;
   createdAt: Date;
   sprints: SprintWithTasks[];
 }

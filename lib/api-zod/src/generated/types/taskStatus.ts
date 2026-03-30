@@ -11,5 +11,6 @@ export type TaskStatus = (typeof TaskStatus)[keyof typeof TaskStatus];
 export const TaskStatus = {
   todo: "todo",
   in_progress: "in_progress",
-  completed: "completed",
+  done: "done",
+  blocked: "blocked",
 } as const;

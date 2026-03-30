@@ -7,17 +7,22 @@
  */
 import type { TaskPriority } from "./taskPriority";
 import type { TaskStatus } from "./taskStatus";
+import type { TaskType } from "./taskType";
 
 export interface Task {
   id: number;
   sprintId: number;
   title: string;
   description?: string | null;
+  type: TaskType;
   status: TaskStatus;
   priority: TaskPriority;
   ownerId?: number | null;
   ownerName?: string | null;
   estimatedHours: number;
   actualHours: number;
+  startDate?: Date | null;
+  endDate?: Date | null;
+  plannedDuration?: number | null;
   createdAt: Date;
 }

@@ -7,12 +7,17 @@
  */
 import type { UpdateTaskPriority } from "./updateTaskPriority";
 import type { UpdateTaskStatus } from "./updateTaskStatus";
+import type { UpdateTaskType } from "./updateTaskType";
 
 export interface UpdateTask {
   title?: string;
   description?: string;
+  type?: UpdateTaskType;
   status?: UpdateTaskStatus;
   priority?: UpdateTaskPriority;
   ownerId?: number | null;
   estimatedHours?: number;
+  startDate?: Date;
+  endDate?: Date;
+  plannedDuration?: number;
 }

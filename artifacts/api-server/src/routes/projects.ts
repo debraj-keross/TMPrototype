@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq, sql, and, inArray } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db, projectsTable, epicsTable, sprintsTable, tasksTable, subtasksTable, usersTable, timeLogsTable } from "@workspace/db";
 import {
   CreateProjectBody,
@@ -39,7 +39,20 @@ router.get("/projects/:id", async (req, res): Promise<void> => {
     return;
   }
 
-  const epics = await db.select().from(epicsTable).where(eq(epicsTable.projectId, params.data.id)).orderBy(epicsTable.createdAt);
+  const epics = await db
+    .select({
+      id: epicsTable.id,
+      projectId: epicsTable.projectId,
+      name: epicsTable.name,
+      description: epicsTable.description,
+      ownerId: epicsTable.ownerId,
+      ownerName: usersTable.name,
+      createdAt: epicsTable.createdAt,
+    })
+    .from(epicsTable)
+    .leftJoin(usersTable, eq(epicsTable.ownerId, usersTable.id))
+    .where(eq(epicsTable.projectId, params.data.id))
+    .orderBy(epicsTable.createdAt);
 
   const epicsWithSprints = await Promise.all(
     epics.map(async (epic) => {
@@ -51,11 +64,16 @@ router.get("/projects/:id", async (req, res): Promise<void> => {
             .select({
               id: tasksTable.id,
               title: tasksTable.title,
+              description: tasksTable.description,
+              type: tasksTable.type,
               status: tasksTable.status,
               priority: tasksTable.priority,
               ownerId: tasksTable.ownerId,
               ownerName: usersTable.name,
               estimatedHours: tasksTable.estimatedHours,
+              startDate: tasksTable.startDate,
+              endDate: tasksTable.endDate,
+              plannedDuration: tasksTable.plannedDuration,
               actualHours: sql<number>`COALESCE((SELECT SUM(${timeLogsTable.hours}) FROM ${timeLogsTable} WHERE ${timeLogsTable.taskId} = ${tasksTable.id}), 0)`,
             })
             .from(tasksTable)
@@ -63,19 +81,38 @@ router.get("/projects/:id", async (req, res): Promise<void> => {
             .where(eq(tasksTable.sprintId, sprint.id))
             .orderBy(tasksTable.createdAt);
 
-          return { ...sprint, tasks };
+          const tasksWithSubtasks = await Promise.all(
+            tasks.map(async (task) => {
+              const subtasks = await db
+                .select({
+                  id: subtasksTable.id,
+                  taskId: subtasksTable.taskId,
+                  title: subtasksTable.title,
+                  type: subtasksTable.type,
+                  status: subtasksTable.status,
+                  priority: subtasksTable.priority,
+                  ownerId: subtasksTable.ownerId,
+                  ownerName: usersTable.name,
+                  estimatedHours: subtasksTable.estimatedHours,
+                  startDate: subtasksTable.startDate,
+                  endDate: subtasksTable.endDate,
+                  actualHours: sql<number>`COALESCE((SELECT SUM(${timeLogsTable.hours}) FROM ${timeLogsTable} WHERE ${timeLogsTable.subtaskId} = ${subtasksTable.id}), 0)`,
+                  createdAt: subtasksTable.createdAt,
+                })
+                .from(subtasksTable)
+                .leftJoin(usersTable, eq(subtasksTable.ownerId, usersTable.id))
+                .where(eq(subtasksTable.taskId, task.id))
+                .orderBy(subtasksTable.createdAt);
+              return { ...task, subtasks };
+            })
+          );
+
+          return { ...sprint, tasks: tasksWithSubtasks };
         })
       );
 
       return { ...epic, sprints: sprintsWithTasks };
     })
-  );
-
-  const allTaskIds: number[] = [];
-  epicsWithSprints.forEach((e) =>
-    e.sprints.forEach((s) =>
-      s.tasks.forEach((t) => allTaskIds.push(t.id))
-    )
   );
 
   let totalTasks = 0;
@@ -89,7 +126,7 @@ router.get("/projects/:id", async (req, res): Promise<void> => {
     e.sprints.forEach((s) =>
       s.tasks.forEach((t) => {
         totalTasks++;
-        if (t.status === "completed") completedTasks++;
+        if (t.status === "done") completedTasks++;
         else if (t.status === "in_progress") inProgressTasks++;
         else todoTasks++;
         estimatedHours += t.estimatedHours;

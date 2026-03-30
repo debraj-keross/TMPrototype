@@ -39,38 +39,50 @@ artifacts-monorepo/
 
 ## Application: Task Management System (TaskSync)
 
-A full-stack task management system with 5 primary modules:
+A full-stack task management system with 5 primary modules, dark theme, ShadCN UI components throughout.
 
 ### Modules
 
 1. **Dashboard** (`/`) — Summary overview with project stats, task completion, hours tracking, charts
-2. **Projects** (`/projects`) — Project list and detail views with hierarchical task structure (Epic → Sprint → Task → Sub-task)
+2. **Projects** (`/projects`) — Project list and detail views with hierarchical task structure (Epic → Sprint → Task → Subtask)
+   - **Task List View** — Hierarchical expand/collapse tree with full CRUD (create/edit/delete) for all entity levels
+   - **Board View** — Kanban board with 4 columns (To Do, In Progress, Done, Blocked)
+   - **Search & Filtering** — By keyword, status, priority, type, sprint status
+   - **Sprint Management** — Status lifecycle (Planned/Active/Completed/Cancelled), quick actions
 3. **Resource Utilization** (`/resources`) — Team capacity tracking, assigned vs actual hours, utilization percentages
-4. **Project Status Reports** (`/reports`) — Project-wise progress with completion %, variance analysis, timeline comparison
+4. **Project Status Reports** (`/reports`) — Executive summary table, detailed report per project (`/reports/:id`) with sprint breakdowns
 5. **Configuration** (`/settings`) — User management with roles (admin, project_manager, team_member, viewer)
 
 ### Database Schema
 
 - `users` — name, email, role, available_hours_per_week
 - `projects` — name, description, status, start/end dates
-- `epics` — belongs to project
-- `sprints` — belongs to epic, has start/end dates
-- `tasks` — belongs to sprint, has status/priority/owner/estimated_hours
-- `subtasks` — belongs to task, similar fields
+- `epics` — belongs to project, has ownerId (FK to users)
+- `sprints` — belongs to epic, has status (planned/active/completed/cancelled), start/end dates
+- `tasks` — belongs to sprint, type (task/bug/story/improvement), status (todo/in_progress/done/blocked), priority (low/medium/high/critical), ownerId, estimatedHours, startDate, endDate, plannedDuration
+- `subtasks` — belongs to task, type, status, priority, ownerId, estimatedHours, startDate, endDate
 - `time_logs` — tracks actual hours logged against tasks/subtasks by users
 
 ### API Endpoints
 
 - `/api/projects` — CRUD for projects
-- `/api/projects/:id/epics` — CRUD for epics
-- `/api/epics/:id/sprints` — CRUD for sprints
-- `/api/sprints/:id/tasks` — CRUD for tasks
-- `/api/tasks/:id/subtasks` — CRUD for subtasks
+- `/api/projects/:id/epics` — CRUD for epics (with ownerName join)
+- `/api/epics/:id/sprints` — CRUD for sprints (with status management)
+- `/api/sprints/:id/tasks` — CRUD for tasks (with type, dates, assignee)
+- `/api/tasks/:id/subtasks` — CRUD for subtasks (with type, priority, dates)
 - `/api/users` — CRUD for users
 - `/api/time-logs` — Create/delete time logs
 - `/api/dashboard/summary` — Dashboard summary data
 - `/api/dashboard/resource-utilization` — Resource utilization metrics
 - `/api/dashboard/project-status` — Project status report data
+- `/api/dashboard/project-status/:id` — Detailed project status with sprint breakdowns
+
+### UI Theme
+
+- Dark theme always on (class="dark" on HTML root element)
+- ShadCN components: Button, Input, Textarea, Label, Select, Dialog, Table, Card, Tabs, DropdownMenu, AlertDialog, Badge
+- Custom BadgeCustom component for status/priority badges
+- CSS variables: background `224 71% 4%`, sidebar `222 47% 6%`, secondary `215 28% 17%`
 
 ## TypeScript & Composite Projects
 

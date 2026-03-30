@@ -9,4 +9,5 @@
 export interface CreateEpic {
   name: string;
   description?: string;
+  ownerId?: number;
 }
