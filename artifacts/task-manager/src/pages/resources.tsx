@@ -315,111 +315,151 @@ export default function Resources() {
         </TabsContent>
 
         <TabsContent value="timesheet">
-          <Card className="border-border overflow-hidden">
-            <div className="p-4 border-b border-border flex items-center justify-between bg-secondary/20">
-              <Button variant="ghost" size="icon" onClick={() => setWeekOffset(prev => prev - 1)}>
-                <ChevronLeft className="h-5 w-5" />
-              </Button>
-              <div className="text-center">
-                <h3 className="font-semibold">
-                  {timesheet?.weekStart && timesheet?.weekEnd
-                    ? `${formatDateHeader(timesheet.weekStart).split(',')[0]} — ${formatDateHeader(timesheet.weekEnd).split(',')[0]}`
-                    : 'Loading...'}
-                </h3>
-                <p className="text-xs text-muted-foreground">
-                  {weekOffset === 0 ? 'Current Week' : weekOffset === -1 ? 'Last Week' : weekOffset === 1 ? 'Next Week' : ''}
-                </p>
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => setWeekOffset(prev => prev - 1)}>
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <div className="text-center min-w-[200px]">
+                  <h3 className="font-semibold text-sm">
+                    {timesheet?.weekStart && timesheet?.weekEnd
+                      ? `${formatDateHeader(timesheet.weekStart)} — ${formatDateHeader(timesheet.weekEnd)}`
+                      : 'Loading...'}
+                  </h3>
+                </div>
+                <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => setWeekOffset(prev => prev + 1)}>
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
               </div>
               <div className="flex items-center gap-2">
                 {weekOffset !== 0 && (
-                  <Button variant="outline" size="sm" onClick={() => setWeekOffset(0)}>Today</Button>
+                  <Button variant="outline" size="sm" className="h-8" onClick={() => setWeekOffset(0)}>
+                    This Week
+                  </Button>
                 )}
-                <Button variant="ghost" size="icon" onClick={() => setWeekOffset(prev => prev + 1)}>
-                  <ChevronRight className="h-5 w-5" />
-                </Button>
+                {timesheet?.rows && timesheet.rows.length > 0 && (
+                  <div className="text-sm text-muted-foreground ml-2">
+                    Total: <span className="font-bold text-foreground">{timesheet.rows.reduce((sum, r) => sum + r.total, 0)}h</span>
+                  </div>
+                )}
               </div>
             </div>
-            {loadingTimesheet ? (
-              <div className="p-8 text-center text-muted-foreground">Loading timesheet...</div>
-            ) : (
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="bg-secondary/50 hover:bg-secondary/50">
-                      <TableHead className="px-4 py-3 font-semibold text-xs uppercase text-muted-foreground min-w-[150px] sticky left-0 bg-secondary/50 z-10">Assignee Name</TableHead>
-                      <TableHead className="px-4 py-3 font-semibold text-xs uppercase text-muted-foreground min-w-[150px]">Project Name</TableHead>
-                      <TableHead className="px-4 py-3 font-semibold text-xs uppercase text-muted-foreground min-w-[150px]">Task Name</TableHead>
-                      {timesheet?.dates?.map(date => (
-                        <TableHead key={date} className="px-3 py-3 font-semibold text-xs uppercase text-muted-foreground text-center min-w-[100px]">
-                          {formatDateHeader(date)}
-                        </TableHead>
-                      ))}
-                      <TableHead className="px-4 py-3 font-semibold text-xs uppercase text-muted-foreground text-center min-w-[80px] sticky right-0 bg-secondary/50 z-10">Total</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {!timesheet?.rows || timesheet.rows.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={(timesheet?.dates?.length || 7) + 4} className="px-6 py-8 text-center text-muted-foreground">
-                          No time logged for this week. Navigate to previous weeks to see logged hours.
-                        </TableCell>
-                      </TableRow>
-                    ) : (
-                      timesheet.rows.map((row, idx) => (
-                        <TableRow key={`${row.userId}-${row.taskId}-${idx}`} className="hover:bg-secondary/20">
-                          <TableCell className="px-4 py-3 sticky left-0 bg-background z-10">
-                            <div className="flex items-center gap-2">
-                              <div className="h-7 w-7 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs shrink-0">
-                                {row.userName.charAt(0).toUpperCase()}
-                              </div>
-                              <span className="font-medium text-sm truncate">{row.userName}</span>
-                            </div>
-                          </TableCell>
-                          <TableCell className="px-4 py-3 text-sm text-muted-foreground truncate">{row.projectName || '—'}</TableCell>
-                          <TableCell className="px-4 py-3 text-sm truncate">{row.taskTitle || '—'}</TableCell>
-                          {timesheet.dates.map(date => {
-                            const hours = row.dailyHours[date] || 0;
-                            return (
-                              <TableCell key={date} className="px-3 py-3 text-center">
-                                {hours > 0 ? (
-                                  <span className={`text-sm font-medium ${hours >= 8 ? 'text-yellow-400' : hours > 0 ? 'text-foreground' : ''}`}>
-                                    {hours}h
-                                  </span>
-                                ) : (
-                                  <span className="text-muted-foreground/30">—</span>
-                                )}
-                              </TableCell>
-                            );
-                          })}
-                          <TableCell className="px-4 py-3 text-center sticky right-0 bg-background z-10">
-                            <span className="font-bold text-sm text-primary">{row.total}h</span>
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    )}
-                    {timesheet?.rows && timesheet.rows.length > 0 && (
-                      <TableRow className="bg-secondary/30 font-semibold">
-                        <TableCell colSpan={3} className="px-4 py-3 sticky left-0 bg-secondary/30 z-10 text-sm">
-                          Total
-                        </TableCell>
-                        {timesheet.dates.map(date => {
-                          const dayTotal = timesheet.rows.reduce((sum, r) => sum + (r.dailyHours[date] || 0), 0);
+
+            <Card className="border-border overflow-hidden">
+              {loadingTimesheet ? (
+                <div className="p-8 text-center text-muted-foreground">Loading timesheet...</div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full border-collapse">
+                    <thead>
+                      <tr className="border-b border-border">
+                        <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground bg-card whitespace-nowrap w-[160px]">Assignee Name</th>
+                        <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground bg-card whitespace-nowrap border-l border-border w-[160px]">Project Name</th>
+                        <th className="text-left px-4 py-3 text-xs font-semibold text-muted-foreground bg-card whitespace-nowrap border-l border-border w-[180px]">Task Name</th>
+                        {timesheet?.dates?.map(date => {
+                          const d = new Date(date + "T00:00:00");
+                          const isWeekend = d.getDay() === 0 || d.getDay() === 6;
                           return (
-                            <TableCell key={date} className="px-3 py-3 text-center text-sm">
-                              {dayTotal > 0 ? <span className="font-bold">{dayTotal}h</span> : <span className="text-muted-foreground/30">—</span>}
-                            </TableCell>
+                            <th key={date} className={`text-center px-2 py-3 text-xs font-semibold text-muted-foreground whitespace-nowrap border-l border-border w-[110px] ${isWeekend ? 'bg-secondary/40' : 'bg-card'}`}>
+                              {formatDateHeader(date)}
+                            </th>
                           );
                         })}
-                        <TableCell className="px-4 py-3 text-center sticky right-0 bg-secondary/30 z-10">
-                          <span className="font-bold text-primary">{timesheet.rows.reduce((sum, r) => sum + r.total, 0)}h</span>
-                        </TableCell>
-                      </TableRow>
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
-          </Card>
+                        <th className="text-center px-4 py-3 text-xs font-semibold text-muted-foreground bg-card whitespace-nowrap border-l border-border w-[80px]">Total</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {!timesheet?.rows || timesheet.rows.length === 0 ? (
+                        <tr>
+                          <td colSpan={(timesheet?.dates?.length || 7) + 4} className="px-6 py-12 text-center text-muted-foreground">
+                            <div className="flex flex-col items-center gap-2">
+                              <CalendarDays className="h-8 w-8 text-muted-foreground/40" />
+                              <p>No time logged for this week.</p>
+                              <p className="text-xs">Use the arrows to navigate to previous weeks.</p>
+                            </div>
+                          </td>
+                        </tr>
+                      ) : (
+                        <>
+                          {timesheet.rows.map((row, idx) => {
+                            const prevRow = idx > 0 ? timesheet.rows[idx - 1] : null;
+                            const showAssignee = !prevRow || prevRow.userId !== row.userId;
+                            const isLastForUser = idx === timesheet.rows.length - 1 || timesheet.rows[idx + 1].userId !== row.userId;
+
+                            return (
+                              <tr
+                                key={`${row.userId}-${row.taskId}-${idx}`}
+                                className={`border-b hover:bg-secondary/10 transition-colors ${isLastForUser ? 'border-border' : 'border-border/30'}`}
+                              >
+                                <td className="px-4 py-2.5 text-sm">
+                                  {showAssignee ? (
+                                    <div className="flex items-center gap-2">
+                                      <div className="h-6 w-6 rounded-full bg-primary/15 text-primary flex items-center justify-center font-semibold text-[10px] shrink-0">
+                                        {row.userName.charAt(0).toUpperCase()}
+                                      </div>
+                                      <span className="font-medium text-foreground">{row.userName}</span>
+                                    </div>
+                                  ) : null}
+                                </td>
+                                <td className="px-4 py-2.5 text-sm text-muted-foreground border-l border-border/30 truncate max-w-[160px]">
+                                  {row.projectName || '—'}
+                                </td>
+                                <td className="px-4 py-2.5 text-sm text-foreground border-l border-border/30 truncate max-w-[180px]">
+                                  {row.taskTitle || '—'}
+                                </td>
+                                {timesheet.dates.map(date => {
+                                  const hours = row.dailyHours[date] || 0;
+                                  const d = new Date(date + "T00:00:00");
+                                  const isWeekend = d.getDay() === 0 || d.getDay() === 6;
+                                  return (
+                                    <td key={date} className={`px-2 py-2.5 text-center text-sm border-l border-border/30 ${isWeekend ? 'bg-secondary/20' : ''}`}>
+                                      {hours > 0 ? (
+                                        <span className={`font-medium tabular-nums ${hours >= 8 ? 'text-yellow-400' : 'text-foreground'}`}>
+                                          {hours}
+                                        </span>
+                                      ) : (
+                                        <span className="text-muted-foreground/20">-</span>
+                                      )}
+                                    </td>
+                                  );
+                                })}
+                                <td className="px-4 py-2.5 text-center text-sm font-bold text-primary border-l border-border/30 tabular-nums">
+                                  {row.total}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                          <tr className="bg-secondary/30 border-t-2 border-border">
+                            <td colSpan={3} className="px-4 py-2.5 text-sm font-semibold text-foreground">
+                              Total Hours
+                            </td>
+                            {timesheet.dates.map(date => {
+                              const dayTotal = timesheet.rows.reduce((sum, r) => sum + (r.dailyHours[date] || 0), 0);
+                              const d = new Date(date + "T00:00:00");
+                              const isWeekend = d.getDay() === 0 || d.getDay() === 6;
+                              return (
+                                <td key={date} className={`px-2 py-2.5 text-center text-sm border-l border-border/30 ${isWeekend ? 'bg-secondary/40' : ''}`}>
+                                  {dayTotal > 0 ? (
+                                    <span className="font-bold tabular-nums">{dayTotal}</span>
+                                  ) : (
+                                    <span className="text-muted-foreground/20">-</span>
+                                  )}
+                                </td>
+                              );
+                            })}
+                            <td className="px-4 py-2.5 text-center text-sm font-bold text-primary border-l border-border/30 tabular-nums">
+                              {timesheet.rows.reduce((sum, r) => sum + r.total, 0)}
+                            </td>
+                          </tr>
+                        </>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </Card>
+          </div>
         </TabsContent>
       </Tabs>
     </div>
