@@ -6,6 +6,10 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./bulkImportRequest";
+export * from "./bulkImportResult";
+export * from "./bulkImportResultCreated";
+export * from "./bulkImportRow";
 export * from "./createEpic";
 export * from "./createProject";
 export * from "./createProjectStatus";

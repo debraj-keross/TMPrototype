@@ -191,4 +191,136 @@ router.delete("/projects/:id", async (req, res): Promise<void> => {
   res.sendStatus(204);
 });
 
+router.post("/projects/:id/bulk-import", async (req, res): Promise<void> => {
+  const projectId = parseInt(req.params.id);
+  if (isNaN(projectId)) {
+    res.status(400).json({ error: "Invalid project ID" });
+    return;
+  }
+
+  const [project] = await db.select().from(projectsTable).where(eq(projectsTable.id, projectId));
+  if (!project) {
+    res.status(404).json({ error: "Project not found" });
+    return;
+  }
+
+  const { rows } = req.body;
+  if (!Array.isArray(rows) || rows.length === 0) {
+    res.status(400).json({ error: "No rows provided" });
+    return;
+  }
+  if (rows.length > 500) {
+    res.status(400).json({ error: "Maximum 500 rows per import" });
+    return;
+  }
+
+  const validTypes = new Set(["task", "bug", "story", "improvement"]);
+  const validStatuses = new Set(["todo", "in_progress", "done", "blocked"]);
+  const validPriorities = new Set(["low", "medium", "high", "critical"]);
+  const validSprintStatuses = new Set(["planned", "active", "completed"]);
+
+  const results: { created: { sprints: number; tasks: number }; errors: string[] } = {
+    created: { sprints: 0, tasks: 0 },
+    errors: [],
+  };
+
+  const allUsers = await db.select().from(usersTable);
+  const userMap = new Map(allUsers.map(u => [u.name.toLowerCase(), u.id]));
+
+  const epics = await db.select().from(epicsTable).where(eq(epicsTable.projectId, projectId));
+  const epicMap = new Map(epics.map(e => [e.name.toLowerCase(), e]));
+
+  const allSprints = await db.select().from(sprintsTable).where(
+    sql`${sprintsTable.epicId} IN (SELECT id FROM epics WHERE project_id = ${projectId})`
+  );
+  const sprintCache = new Map<string, number>();
+  for (const s of allSprints) {
+    sprintCache.set(`${s.epicId}-${s.name.toLowerCase()}`, s.id);
+  }
+
+  for (const [idx, row] of rows.entries()) {
+    const rowNum = idx + 1;
+    try {
+      const epicName = (row.epicName || "").trim();
+      const sprintName = (row.sprintName || "").trim();
+      const taskTitle = (row.taskTitle || "").trim();
+
+      if (!epicName) {
+        results.errors.push(`Row ${rowNum}: Epic name is required`);
+        continue;
+      }
+
+      let epic = epicMap.get(epicName.toLowerCase());
+      if (!epic) {
+        const [newEpic] = await db.insert(epicsTable).values({ name: epicName, projectId }).returning();
+        epic = newEpic;
+        epicMap.set(epicName.toLowerCase(), epic);
+      }
+
+      if (sprintName) {
+        const sprintKey = `${epic.id}-${sprintName.toLowerCase()}`;
+        let sprintId = sprintCache.get(sprintKey);
+
+        if (!sprintId) {
+          const sprintStatus = row.sprintStatus && validSprintStatuses.has(row.sprintStatus) ? row.sprintStatus : "planned";
+          const [newSprint] = await db.insert(sprintsTable).values({
+            epicId: epic.id,
+            name: sprintName,
+            status: sprintStatus,
+            startDate: row.sprintStartDate || undefined,
+            endDate: row.sprintEndDate || undefined,
+          }).returning();
+          sprintId = newSprint.id;
+          sprintCache.set(sprintKey, sprintId);
+          results.created.sprints++;
+        }
+
+        if (taskTitle) {
+          const type = row.type && validTypes.has(row.type) ? row.type : "task";
+          const status = row.status && validStatuses.has(row.status) ? row.status : "todo";
+          const priority = row.priority && validPriorities.has(row.priority) ? row.priority : "medium";
+          const ownerId = row.assignee ? (userMap.get(row.assignee.trim().toLowerCase()) ?? null) : null;
+
+          await db.insert(tasksTable).values({
+            title: taskTitle,
+            description: row.description || undefined,
+            type,
+            status,
+            priority,
+            estimatedHours: parseFloat(row.estimatedHours) || 0,
+            ownerId,
+            sprintId,
+            projectId,
+            startDate: row.startDate || undefined,
+            endDate: row.endDate || undefined,
+          });
+          results.created.tasks++;
+        }
+      } else if (taskTitle) {
+        const type = row.type && validTypes.has(row.type) ? row.type : "task";
+        const status = row.status && validStatuses.has(row.status) ? row.status : "todo";
+        const priority = row.priority && validPriorities.has(row.priority) ? row.priority : "medium";
+        const ownerId = row.assignee ? (userMap.get(row.assignee.trim().toLowerCase()) ?? null) : null;
+
+        await db.insert(tasksTable).values({
+          title: taskTitle,
+          description: row.description || undefined,
+          type,
+          status,
+          priority,
+          estimatedHours: parseFloat(row.estimatedHours) || 0,
+          ownerId,
+          projectId,
+          sprintId: null,
+        });
+        results.created.tasks++;
+      }
+    } catch (err: any) {
+      results.errors.push(`Row ${rowNum}: ${err.message || "Unknown error"}`);
+    }
+  }
+
+  res.json(results);
+});
+
 export default router;

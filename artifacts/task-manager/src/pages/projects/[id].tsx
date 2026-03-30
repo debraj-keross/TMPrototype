@@ -14,6 +14,7 @@ import {
   useDeleteSprint,
   useDeleteTask,
   useListUsers,
+  useBulkImportToProject,
 } from "@workspace/api-client-react";
 import { BadgeCustom } from "@/components/ui/badge-custom";
 import { formatDate } from "@/lib/utils";
@@ -60,7 +61,8 @@ import {
   Target, LayoutList, MoreHorizontal, Pencil, Trash2,
   Search, Filter, Bug, Zap, BookOpen, CheckSquare,
   Columns3, List, Play, Square, XCircle, CheckCircle2,
-  User, Users, TrendingUp, BarChart3,
+  User, Users, TrendingUp, BarChart3, Upload, FileSpreadsheet,
+  AlertCircle, CheckCircle, Download,
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -101,6 +103,7 @@ export default function ProjectDetail() {
   const deleteEpicMutation = useDeleteEpic();
   const deleteSprintMutation = useDeleteSprint();
   const deleteTaskMutation = useDeleteTask();
+  const bulkImportMutation = useBulkImportToProject();
 
   const [expandedEpics, setExpandedEpics] = useState<Record<number, boolean>>({});
   const [expandedSprints, setExpandedSprints] = useState<Record<number, boolean>>({});
@@ -134,6 +137,12 @@ export default function ProjectDetail() {
   const [editTaskModal, setEditTaskModal] = useState<{ isOpen: boolean; task: any | null }>({ isOpen: false, task: null });
   const [deleteDialog, setDeleteDialog] = useState<{ isOpen: boolean; type: string; id: number; name: string }>({ isOpen: false, type: "", id: 0, name: "" });
   const [expandedBacklog, setExpandedBacklog] = useState(true);
+  const [bulkUploadModal, setBulkUploadModal] = useState(false);
+  const [bulkCsvText, setBulkCsvText] = useState("");
+  const [bulkParsedRows, setBulkParsedRows] = useState<any[]>([]);
+  const [bulkParseError, setBulkParseError] = useState("");
+  const [bulkImportResult, setBulkImportResult] = useState<{ created: { sprints: number; tasks: number }; errors: string[] } | null>(null);
+  const [bulkStep, setBulkStep] = useState<"input" | "preview" | "result">("input");
 
   const [epicForm, setEpicForm] = useState({ name: "", description: "", ownerId: undefined as number | undefined });
   const [sprintForm, setSprintForm] = useState({ name: "", status: "planned" as SprintStatus, startDate: "", endDate: "" });
@@ -380,9 +389,14 @@ export default function ProjectDetail() {
             <TabsTrigger value="resources" className="gap-1.5"><Users className="h-4 w-4" /> Resource Utilisation</TabsTrigger>
           </TabsList>
         </Tabs>
-        <Button variant="secondary" onClick={() => { setEpicForm({ name: "", description: "", ownerId: undefined }); setEpicModalOpen(true); }}>
-          <Plus className="h-4 w-4 mr-1.5" /> Add Epic
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={() => { setBulkUploadModal(true); setBulkStep("input"); setBulkCsvText(""); setBulkParsedRows([]); setBulkParseError(""); setBulkImportResult(null); }}>
+            <Upload className="h-4 w-4 mr-1.5" /> Bulk Upload
+          </Button>
+          <Button variant="secondary" onClick={() => { setEpicForm({ name: "", description: "", ownerId: undefined }); setEpicModalOpen(true); }}>
+            <Plus className="h-4 w-4 mr-1.5" /> Add Epic
+          </Button>
+        </div>
       </div>
 
       {activeView !== "resources" && <div className="flex flex-wrap gap-3 items-center">
@@ -1295,6 +1309,213 @@ export default function ProjectDetail() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <Dialog open={bulkUploadModal} onOpenChange={(open) => { if (!open) setBulkUploadModal(false); }}>
+        <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <FileSpreadsheet className="h-5 w-5" /> Bulk Upload Sprints & Tasks
+            </DialogTitle>
+            <DialogDescription>
+              Paste CSV data to bulk create epics, sprints and tasks. Existing epics and sprints with the same name will be reused.
+            </DialogDescription>
+          </DialogHeader>
+
+          {bulkStep === "input" && (
+            <div className="space-y-4">
+              <div className="rounded-lg border border-border bg-muted/30 p-4 space-y-2">
+                <h4 className="text-sm font-medium flex items-center gap-1.5"><FileSpreadsheet className="h-4 w-4" /> CSV Format</h4>
+                <p className="text-xs text-muted-foreground">Required columns: <code className="bg-muted px-1 rounded">epicName</code>. Optional: <code className="bg-muted px-1 rounded">sprintName</code>, <code className="bg-muted px-1 rounded">taskTitle</code>, <code className="bg-muted px-1 rounded">description</code>, <code className="bg-muted px-1 rounded">type</code> (task/bug/story/improvement), <code className="bg-muted px-1 rounded">status</code> (todo/in_progress/done/blocked), <code className="bg-muted px-1 rounded">priority</code> (low/medium/high/critical), <code className="bg-muted px-1 rounded">estimatedHours</code>, <code className="bg-muted px-1 rounded">assignee</code>, <code className="bg-muted px-1 rounded">startDate</code>, <code className="bg-muted px-1 rounded">endDate</code>, <code className="bg-muted px-1 rounded">sprintStatus</code>, <code className="bg-muted px-1 rounded">sprintStartDate</code>, <code className="bg-muted px-1 rounded">sprintEndDate</code></p>
+                <div className="bg-background rounded-md border border-border p-3 text-xs font-mono whitespace-pre overflow-x-auto">
+{`epicName,sprintName,taskTitle,type,status,priority,estimatedHours,assignee
+Backend,Sprint 1,Setup API routes,task,in_progress,high,8,Alice
+Backend,Sprint 1,Add auth middleware,task,todo,medium,4,Bob
+Backend,Sprint 2,Database optimization,improvement,todo,high,12,
+Frontend,Sprint 1,Design landing page,story,done,medium,6,Alice`}
+                </div>
+                <Button variant="ghost" size="sm" className="text-xs" onClick={() => {
+                  setBulkCsvText(`epicName,sprintName,taskTitle,type,status,priority,estimatedHours,assignee
+Backend,Sprint 1,Setup API routes,task,in_progress,high,8,Alice
+Backend,Sprint 1,Add auth middleware,task,todo,medium,4,Bob
+Backend,Sprint 2,Database optimization,improvement,todo,high,12,
+Frontend,Sprint 1,Design landing page,story,done,medium,6,Alice`);
+                }}>
+                  <Download className="h-3.5 w-3.5 mr-1" /> Use sample data
+                </Button>
+              </div>
+
+              <div>
+                <label className="text-sm font-medium mb-1.5 block">Paste CSV Data</label>
+                <textarea
+                  className="w-full min-h-[200px] rounded-md border border-input bg-background px-3 py-2 text-sm font-mono ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  placeholder="epicName,sprintName,taskTitle,type,status,priority,estimatedHours,assignee&#10;..."
+                  value={bulkCsvText}
+                  onChange={(e) => setBulkCsvText(e.target.value)}
+                />
+              </div>
+
+              <div className="flex items-center gap-2">
+                <label className="text-sm font-medium">Or upload a CSV file:</label>
+                <input
+                  type="file"
+                  accept=".csv,.txt"
+                  className="text-sm text-muted-foreground file:mr-2 file:py-1 file:px-3 file:rounded-md file:border file:border-border file:bg-muted file:text-sm file:font-medium file:cursor-pointer"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      const reader = new FileReader();
+                      reader.onload = (ev) => {
+                        setBulkCsvText(ev.target?.result as string || "");
+                      };
+                      reader.readAsText(file);
+                    }
+                  }}
+                />
+              </div>
+
+              {bulkParseError && (
+                <div className="flex items-start gap-2 text-destructive text-sm bg-destructive/10 rounded-md p-3 border border-destructive/20">
+                  <AlertCircle className="h-4 w-4 mt-0.5 flex-shrink-0" /> {bulkParseError}
+                </div>
+              )}
+
+              <DialogFooter>
+                <Button variant="ghost" onClick={() => setBulkUploadModal(false)}>Cancel</Button>
+                <Button onClick={() => {
+                  if (!bulkCsvText.trim()) {
+                    setBulkParseError("Please paste CSV data or upload a file.");
+                    return;
+                  }
+                  const lines = bulkCsvText.trim().split("\n").map(l => l.trim()).filter(l => l);
+                  if (lines.length < 2) {
+                    setBulkParseError("CSV must have a header row and at least one data row.");
+                    return;
+                  }
+                  const parseCsvLine = (line: string): string[] => {
+                    const result: string[] = [];
+                    let current = "";
+                    let inQuotes = false;
+                    for (let c = 0; c < line.length; c++) {
+                      const ch = line[c];
+                      if (inQuotes) {
+                        if (ch === '"' && line[c + 1] === '"') { current += '"'; c++; }
+                        else if (ch === '"') { inQuotes = false; }
+                        else { current += ch; }
+                      } else {
+                        if (ch === '"') { inQuotes = true; }
+                        else if (ch === ',') { result.push(current.trim()); current = ""; }
+                        else { current += ch; }
+                      }
+                    }
+                    result.push(current.trim());
+                    return result;
+                  };
+                  const headers = parseCsvLine(lines[0]);
+                  if (!headers.includes("epicName")) {
+                    setBulkParseError("CSV must have an 'epicName' column.");
+                    return;
+                  }
+                  const rows: any[] = [];
+                  for (let i = 1; i < lines.length; i++) {
+                    const values = parseCsvLine(lines[i]);
+                    const row: any = {};
+                    headers.forEach((h, idx) => { row[h] = values[idx] || ""; });
+                    rows.push(row);
+                  }
+                  setBulkParsedRows(rows);
+                  setBulkParseError("");
+                  setBulkStep("preview");
+                }}>
+                  Parse & Preview
+                </Button>
+              </DialogFooter>
+            </div>
+          )}
+
+          {bulkStep === "preview" && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <p className="text-sm text-muted-foreground">{bulkParsedRows.length} rows parsed</p>
+                <Button variant="ghost" size="sm" onClick={() => setBulkStep("input")}>Back to Edit</Button>
+              </div>
+              <div className="rounded-md border border-border overflow-x-auto max-h-[40vh] overflow-y-auto">
+                <table className="w-full text-xs">
+                  <thead className="bg-muted/50 sticky top-0">
+                    <tr>
+                      <th className="px-3 py-2 text-left font-medium">#</th>
+                      <th className="px-3 py-2 text-left font-medium">Epic</th>
+                      <th className="px-3 py-2 text-left font-medium">Sprint</th>
+                      <th className="px-3 py-2 text-left font-medium">Task</th>
+                      <th className="px-3 py-2 text-left font-medium">Type</th>
+                      <th className="px-3 py-2 text-left font-medium">Status</th>
+                      <th className="px-3 py-2 text-left font-medium">Priority</th>
+                      <th className="px-3 py-2 text-left font-medium">Hours</th>
+                      <th className="px-3 py-2 text-left font-medium">Assignee</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {bulkParsedRows.map((row, i) => (
+                      <tr key={i} className="hover:bg-muted/30">
+                        <td className="px-3 py-1.5 text-muted-foreground">{i + 1}</td>
+                        <td className="px-3 py-1.5 font-medium">{row.epicName}</td>
+                        <td className="px-3 py-1.5">{row.sprintName || "—"}</td>
+                        <td className="px-3 py-1.5">{row.taskTitle || "—"}</td>
+                        <td className="px-3 py-1.5">{row.type || "task"}</td>
+                        <td className="px-3 py-1.5">{row.status || "todo"}</td>
+                        <td className="px-3 py-1.5">{row.priority || "medium"}</td>
+                        <td className="px-3 py-1.5">{row.estimatedHours || "0"}</td>
+                        <td className="px-3 py-1.5">{row.assignee || "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <DialogFooter>
+                <Button variant="ghost" onClick={() => setBulkStep("input")}>Back</Button>
+                <Button
+                  disabled={bulkImportMutation.isPending}
+                  onClick={async () => {
+                    try {
+                      const result = await bulkImportMutation.mutateAsync({ id: Number(projectId), data: { rows: bulkParsedRows } });
+                      setBulkImportResult(result);
+                      setBulkStep("result");
+                      queryClient.invalidateQueries({ queryKey: [`/api/projects/${projectId}`] });
+                    } catch (err: any) {
+                      setBulkParseError(err?.message || "Import failed");
+                      setBulkStep("input");
+                    }
+                  }}
+                >
+                  {bulkImportMutation.isPending ? "Importing..." : `Import ${bulkParsedRows.length} Rows`}
+                </Button>
+              </DialogFooter>
+            </div>
+          )}
+
+          {bulkStep === "result" && bulkImportResult && (
+            <div className="space-y-4">
+              <div className="rounded-lg border border-green-500/30 bg-green-500/10 p-4 space-y-2">
+                <h4 className="text-sm font-semibold flex items-center gap-1.5 text-green-400"><CheckCircle className="h-4 w-4" /> Import Complete</h4>
+                <div className="flex gap-6 text-sm">
+                  <span>{bulkImportResult.created.sprints} sprints created</span>
+                  <span>{bulkImportResult.created.tasks} tasks created</span>
+                </div>
+              </div>
+              {bulkImportResult.errors.length > 0 && (
+                <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-4 space-y-1">
+                  <h4 className="text-sm font-semibold flex items-center gap-1.5 text-destructive"><AlertCircle className="h-4 w-4" /> Errors ({bulkImportResult.errors.length})</h4>
+                  <ul className="text-xs space-y-0.5 text-muted-foreground">
+                    {bulkImportResult.errors.map((e, i) => <li key={i}>{e}</li>)}
+                  </ul>
+                </div>
+              )}
+              <DialogFooter>
+                <Button onClick={() => setBulkUploadModal(false)}>Close</Button>
+              </DialogFooter>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

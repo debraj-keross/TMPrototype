@@ -17,6 +17,8 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  BulkImportRequest,
+  BulkImportResult,
   CreateEpic,
   CreateProject,
   CreateSprint,
@@ -546,6 +548,93 @@ export const useDeleteProject = <
   TContext
 > => {
   return useMutation(getDeleteProjectMutationOptions(options));
+};
+
+/**
+ * @summary Bulk import sprints and tasks into a project
+ */
+export const getBulkImportToProjectUrl = (id: number) => {
+  return `/api/projects/${id}/bulk-import`;
+};
+
+export const bulkImportToProject = async (
+  id: number,
+  bulkImportRequest: BulkImportRequest,
+  options?: RequestInit,
+): Promise<BulkImportResult> => {
+  return customFetch<BulkImportResult>(getBulkImportToProjectUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(bulkImportRequest),
+  });
+};
+
+export const getBulkImportToProjectMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof bulkImportToProject>>,
+    TError,
+    { id: number; data: BodyType<BulkImportRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof bulkImportToProject>>,
+  TError,
+  { id: number; data: BodyType<BulkImportRequest> },
+  TContext
+> => {
+  const mutationKey = ["bulkImportToProject"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof bulkImportToProject>>,
+    { id: number; data: BodyType<BulkImportRequest> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return bulkImportToProject(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type BulkImportToProjectMutationResult = NonNullable<
+  Awaited<ReturnType<typeof bulkImportToProject>>
+>;
+export type BulkImportToProjectMutationBody = BodyType<BulkImportRequest>;
+export type BulkImportToProjectMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Bulk import sprints and tasks into a project
+ */
+export const useBulkImportToProject = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof bulkImportToProject>>,
+    TError,
+    { id: number; data: BodyType<BulkImportRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof bulkImportToProject>>,
+  TError,
+  { id: number; data: BodyType<BulkImportRequest> },
+  TContext
+> => {
+  return useMutation(getBulkImportToProjectMutationOptions(options));
 };
 
 /**

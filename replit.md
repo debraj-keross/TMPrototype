@@ -48,6 +48,7 @@ A full-stack task management system with 5 primary modules, dark theme, ShadCN U
    - **Task List View** — Hierarchical expand/collapse tree with full CRUD (create/edit/delete) for all entity levels
    - **Board View** — Kanban board with 4 columns (To Do, In Progress, Done, Blocked)
    - **Backlog** — Tasks belonging to a project but not yet assigned to any sprint
+   - **Bulk Upload** — CSV-based bulk import of epics, sprints, and tasks via dialog with paste/file upload, preview table, and import results
    - **Search & Filtering** — By keyword, status, priority, type, sprint status
    - **Sprint Management** — Status lifecycle (Planned/Active/Completed/Cancelled), quick actions
 2b. **My Tasks** (`/my-tasks`) — Standalone tasks not associated with any project, with stats cards, filtering, and full CRUD

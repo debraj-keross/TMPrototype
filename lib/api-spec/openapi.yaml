@@ -124,6 +124,31 @@ paths:
         "204":
           description: Deleted
 
+  /projects/{id}/bulk-import:
+    post:
+      operationId: bulkImportToProject
+      tags: [projects]
+      summary: Bulk import sprints and tasks into a project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BulkImportRequest"
+      responses:
+        "200":
+          description: Import results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkImportResult"
+
   /projects/{projectId}/epics:
     get:
       operationId: listEpics
@@ -1376,6 +1401,65 @@ components:
           type: number
         actual:
           type: number
+
+    BulkImportRequest:
+      type: object
+      required: [rows]
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/BulkImportRow"
+
+    BulkImportRow:
+      type: object
+      required: [epicName]
+      properties:
+        epicName:
+          type: string
+        sprintName:
+          type: string
+        sprintStatus:
+          type: string
+        sprintStartDate:
+          type: string
+        sprintEndDate:
+          type: string
+        taskTitle:
+          type: string
+        description:
+          type: string
+        type:
+          type: string
+        status:
+          type: string
+        priority:
+          type: string
+        estimatedHours:
+          type: string
+        assignee:
+          type: string
+        startDate:
+          type: string
+        endDate:
+          type: string
+
+    BulkImportResult:
+      type: object
+      required: [created, errors]
+      properties:
+        created:
+          type: object
+          required: [sprints, tasks]
+          properties:
+            sprints:
+              type: integer
+            tasks:
+              type: integer
+        errors:
+          type: array
+          items:
+            type: string
 
     ResourceUtilization:
       type: object

@@ -160,6 +160,42 @@ export const DeleteProjectParams = zod.object({
 });
 
 /**
+ * @summary Bulk import sprints and tasks into a project
+ */
+export const BulkImportToProjectParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const BulkImportToProjectBody = zod.object({
+  rows: zod.array(
+    zod.object({
+      epicName: zod.string(),
+      sprintName: zod.string().optional(),
+      sprintStatus: zod.string().optional(),
+      sprintStartDate: zod.string().optional(),
+      sprintEndDate: zod.string().optional(),
+      taskTitle: zod.string().optional(),
+      description: zod.string().optional(),
+      type: zod.string().optional(),
+      status: zod.string().optional(),
+      priority: zod.string().optional(),
+      estimatedHours: zod.string().optional(),
+      assignee: zod.string().optional(),
+      startDate: zod.string().optional(),
+      endDate: zod.string().optional(),
+    }),
+  ),
+});
+
+export const BulkImportToProjectResponse = zod.object({
+  created: zod.object({
+    sprints: zod.number(),
+    tasks: zod.number(),
+  }),
+  errors: zod.array(zod.string()),
+});
+
+/**
  * @summary List epics for a project
  */
 export const ListEpicsParams = zod.object({

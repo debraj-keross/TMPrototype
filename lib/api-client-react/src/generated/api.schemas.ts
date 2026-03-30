@@ -516,6 +516,37 @@ export interface DashboardSummary {
   effortByProject: EffortByProject[];
 }
 
+export interface BulkImportRow {
+  epicName: string;
+  sprintName?: string;
+  sprintStatus?: string;
+  sprintStartDate?: string;
+  sprintEndDate?: string;
+  taskTitle?: string;
+  description?: string;
+  type?: string;
+  status?: string;
+  priority?: string;
+  estimatedHours?: string;
+  assignee?: string;
+  startDate?: string;
+  endDate?: string;
+}
+
+export interface BulkImportRequest {
+  rows: BulkImportRow[];
+}
+
+export type BulkImportResultCreated = {
+  sprints: number;
+  tasks: number;
+};
+
+export interface BulkImportResult {
+  created: BulkImportResultCreated;
+  errors: string[];
+}
+
 export interface ResourceProjectAllocation {
   projectId: number;
   projectName: string;
