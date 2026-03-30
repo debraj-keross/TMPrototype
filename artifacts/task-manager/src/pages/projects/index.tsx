@@ -3,7 +3,20 @@ import { Link } from "wouter";
 import { useListProjects, useCreateProject } from "@workspace/api-client-react";
 import { formatDate } from "@/lib/utils";
 import { BadgeCustom } from "@/components/ui/badge-custom";
-import { Plus, Search, Calendar, ChevronRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { Plus, Search, Calendar, ChevronRight, FolderKanban } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 
 export default function ProjectsList() {
@@ -45,31 +58,28 @@ export default function ProjectsList() {
           <h1 className="text-3xl font-display font-bold text-foreground">Projects</h1>
           <p className="text-muted-foreground mt-1">Manage and track all your organization's projects.</p>
         </div>
-        <button 
-          onClick={() => setIsCreateModalOpen(true)}
-          className="flex items-center px-4 py-2.5 bg-primary text-primary-foreground font-medium rounded-xl hover:shadow-lg hover:shadow-primary/30 transition-all hover:-translate-y-0.5 active:translate-y-0"
-        >
+        <Button onClick={() => setIsCreateModalOpen(true)}>
           <Plus className="h-5 w-5 mr-2" />
           New Project
-        </button>
+        </Button>
       </div>
 
-      <div className="bg-card border border-border rounded-2xl shadow-sm overflow-hidden">
-        <div className="p-4 border-b border-border/50 bg-secondary/30 flex justify-between items-center">
+      <Card className="border-border overflow-hidden">
+        <div className="p-4 border-b border-border bg-secondary/30 flex justify-between items-center">
           <div className="relative w-full max-w-sm">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <input 
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+            <Input 
               type="text" 
               placeholder="Search projects..." 
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 bg-background border border-border rounded-lg text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+              className="pl-9"
             />
           </div>
         </div>
 
         {isLoading ? (
-          <div className="p-8 text-center">Loading projects...</div>
+          <div className="p-8 text-center text-muted-foreground">Loading projects...</div>
         ) : filteredProjects?.length === 0 ? (
           <div className="p-12 text-center text-muted-foreground">
             <div className="mx-auto w-16 h-16 bg-secondary rounded-full flex items-center justify-center mb-4">
@@ -118,77 +128,67 @@ export default function ProjectsList() {
             ))}
           </div>
         )}
-      </div>
+      </Card>
 
-      {/* Create Modal */}
-      {isCreateModalOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setIsCreateModalOpen(false)}></div>
-          <div className="relative bg-card rounded-2xl shadow-xl w-full max-w-lg overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="px-6 py-4 border-b border-border/50">
-              <h2 className="text-xl font-display font-bold">Create New Project</h2>
+      <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="font-display text-xl">Create New Project</DialogTitle>
+            <DialogDescription>Fill in the details below to create a new project.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleCreate} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="project-name">Project Name <span className="text-destructive">*</span></Label>
+              <Input 
+                id="project-name"
+                required
+                type="text" 
+                value={formData.name}
+                onChange={e => setFormData({...formData, name: e.target.value})}
+                placeholder="e.g. Website Redesign"
+              />
             </div>
-            <form onSubmit={handleCreate} className="p-6 space-y-4">
-              <div>
-                <label className="block text-sm font-medium mb-1.5">Project Name <span className="text-destructive">*</span></label>
-                <input 
-                  required
-                  type="text" 
-                  value={formData.name}
-                  onChange={e => setFormData({...formData, name: e.target.value})}
-                  className="w-full px-3 py-2 bg-background border border-border rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary"
-                  placeholder="e.g. Website Redesign"
+            <div className="space-y-2">
+              <Label htmlFor="project-desc">Description</Label>
+              <Textarea 
+                id="project-desc"
+                value={formData.description}
+                onChange={e => setFormData({...formData, description: e.target.value})}
+                placeholder="Project goals and overview..."
+                className="min-h-[100px]"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="start-date">Start Date</Label>
+                <Input 
+                  id="start-date"
+                  type="date" 
+                  value={formData.startDate}
+                  onChange={e => setFormData({...formData, startDate: e.target.value})}
                 />
               </div>
-              <div>
-                <label className="block text-sm font-medium mb-1.5">Description</label>
-                <textarea 
-                  value={formData.description}
-                  onChange={e => setFormData({...formData, description: e.target.value})}
-                  className="w-full px-3 py-2 bg-background border border-border rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary min-h-[100px]"
-                  placeholder="Project goals and overview..."
+              <div className="space-y-2">
+                <Label htmlFor="end-date">End Date</Label>
+                <Input 
+                  id="end-date"
+                  type="date" 
+                  value={formData.endDate}
+                  onChange={e => setFormData({...formData, endDate: e.target.value})}
                 />
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium mb-1.5">Start Date</label>
-                  <input 
-                    type="date" 
-                    value={formData.startDate}
-                    onChange={e => setFormData({...formData, startDate: e.target.value})}
-                    className="w-full px-3 py-2 bg-background border border-border rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-1.5">End Date</label>
-                  <input 
-                    type="date" 
-                    value={formData.endDate}
-                    onChange={e => setFormData({...formData, endDate: e.target.value})}
-                    className="w-full px-3 py-2 bg-background border border-border rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary"
-                  />
-                </div>
-              </div>
-              <div className="pt-4 flex justify-end gap-3 border-t border-border/50 mt-6">
-                <button 
-                  type="button" 
-                  onClick={() => setIsCreateModalOpen(false)}
-                  className="px-4 py-2 text-sm font-medium text-muted-foreground hover:bg-secondary rounded-xl transition-colors"
-                >
-                  Cancel
-                </button>
-                <button 
-                  type="submit" 
-                  disabled={createMutation.isPending}
-                  className="px-4 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 transition-colors disabled:opacity-50"
-                >
-                  {createMutation.isPending ? "Creating..." : "Create Project"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+            </div>
+            <DialogFooter className="pt-4">
+              <Button type="button" variant="ghost" onClick={() => setIsCreateModalOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={createMutation.isPending}>
+                {createMutation.isPending ? "Creating..." : "Create Project"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

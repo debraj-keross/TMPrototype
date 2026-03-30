@@ -8,6 +8,26 @@ import {
 } from "@workspace/api-client-react";
 import { BadgeCustom } from "@/components/ui/badge-custom";
 import { formatDate } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { 
   ChevronDown, ChevronRight, Plus, Calendar, Clock, 
   Target, LayoutList, GripVertical 
@@ -25,16 +45,13 @@ export default function ProjectDetail() {
   const createSprintMutation = useCreateSprint();
   const createTaskMutation = useCreateTask();
 
-  // Expanded states
   const [expandedEpics, setExpandedEpics] = useState<Record<number, boolean>>({});
   const [expandedSprints, setExpandedSprints] = useState<Record<number, boolean>>({});
 
-  // Modal states
   const [epicModalOpen, setEpicModalOpen] = useState(false);
   const [sprintModal, setSprintModal] = useState<{isOpen: boolean, epicId: number | null}>({isOpen: false, epicId: null});
   const [taskModal, setTaskModal] = useState<{isOpen: boolean, sprintId: number | null}>({isOpen: false, sprintId: null});
 
-  // Form states
   const [epicForm, setEpicForm] = useState({ name: "", description: "" });
   const [sprintForm, setSprintForm] = useState({ name: "", startDate: "", endDate: "" });
   const [taskForm, setTaskForm] = useState({ title: "", description: "", estimatedHours: 0, priority: "medium" as any });
@@ -42,7 +59,7 @@ export default function ProjectDetail() {
   const toggleEpic = (id: number) => setExpandedEpics(prev => ({...prev, [id]: !prev[id]}));
   const toggleSprint = (id: number) => setExpandedSprints(prev => ({...prev, [id]: !prev[id]}));
 
-  if (isLoading) return <div className="p-8">Loading project details...</div>;
+  if (isLoading) return <div className="p-8 text-muted-foreground">Loading project details...</div>;
   if (isError || !project) return <div className="p-8 text-destructive">Failed to load project.</div>;
 
   const handleCreateEpic = (e: React.FormEvent) => {
@@ -88,74 +105,72 @@ export default function ProjectDetail() {
 
   return (
     <div className="space-y-8 pb-12">
-      {/* Project Header */}
-      <div className="bg-card border border-border shadow-sm rounded-2xl p-6 md:p-8">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
-          <div>
-            <div className="flex items-center gap-3 mb-2">
-              <h1 className="text-3xl font-display font-bold text-foreground">{project.name}</h1>
-              <BadgeCustom variant="status" value={project.status} />
+      <Card className="border-border">
+        <CardContent className="p-6 md:p-8">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+            <div>
+              <div className="flex items-center gap-3 mb-2">
+                <h1 className="text-3xl font-display font-bold text-foreground">{project.name}</h1>
+                <BadgeCustom variant="status" value={project.status} />
+              </div>
+              <p className="text-muted-foreground">{project.description || "No description provided."}</p>
             </div>
-            <p className="text-muted-foreground">{project.description || "No description provided."}</p>
-          </div>
-          <div className="flex gap-4 text-sm font-medium bg-secondary/50 p-3 rounded-xl">
-            <div className="flex items-center">
-              <Calendar className="h-4 w-4 text-muted-foreground mr-2" />
-              <span>{formatDate(project.startDate)} - {formatDate(project.endDate)}</span>
+            <div className="flex gap-4 text-sm font-medium bg-secondary/50 p-3 rounded-xl">
+              <div className="flex items-center">
+                <Calendar className="h-4 w-4 text-muted-foreground mr-2" />
+                <span>{formatDate(project.startDate)} - {formatDate(project.endDate)}</span>
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* Stats Grid */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 border-t border-border/50 pt-6">
-          <div>
-            <p className="text-sm text-muted-foreground mb-1">Completion</p>
-            <p className="text-2xl font-bold text-success">{project.stats.completionPercentage}%</p>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 border-t border-border pt-6">
+            <div>
+              <p className="text-sm text-muted-foreground mb-1">Completion</p>
+              <p className="text-2xl font-bold text-success">{project.stats.completionPercentage}%</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground mb-1">Tasks (Total / Done)</p>
+              <p className="text-2xl font-bold">{project.stats.totalTasks} <span className="text-muted-foreground text-lg">/ {project.stats.completedTasks}</span></p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground mb-1">Estimated Hours</p>
+              <p className="text-2xl font-bold">{project.stats.estimatedHours}h</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground mb-1">Actual Hours</p>
+              <p className={`text-2xl font-bold ${project.stats.actualHours > project.stats.estimatedHours ? 'text-destructive' : 'text-primary'}`}>
+                {project.stats.actualHours}h
+              </p>
+            </div>
           </div>
-          <div>
-            <p className="text-sm text-muted-foreground mb-1">Tasks (Total / Done)</p>
-            <p className="text-2xl font-bold">{project.stats.totalTasks} <span className="text-muted-foreground text-lg">/ {project.stats.completedTasks}</span></p>
-          </div>
-          <div>
-            <p className="text-sm text-muted-foreground mb-1">Estimated Hours</p>
-            <p className="text-2xl font-bold">{project.stats.estimatedHours}h</p>
-          </div>
-          <div>
-            <p className="text-sm text-muted-foreground mb-1">Actual Hours</p>
-            <p className={`text-2xl font-bold ${project.stats.actualHours > project.stats.estimatedHours ? 'text-destructive' : 'text-primary'}`}>
-              {project.stats.actualHours}h
-            </p>
-          </div>
-        </div>
-      </div>
+        </CardContent>
+      </Card>
 
       <div className="flex justify-between items-center">
         <h2 className="text-2xl font-display font-bold">Project Hierarchy</h2>
-        <button 
-          onClick={() => setEpicModalOpen(true)}
-          className="flex items-center px-3 py-2 bg-secondary text-secondary-foreground font-medium rounded-lg hover:bg-secondary/80 transition-colors text-sm"
-        >
+        <Button variant="secondary" onClick={() => setEpicModalOpen(true)}>
           <Plus className="h-4 w-4 mr-1.5" />
           Add Epic
-        </button>
+        </Button>
       </div>
 
-      {/* Epics List */}
       <div className="space-y-4">
         {project.epics.length === 0 ? (
-          <div className="p-8 text-center bg-card border border-border border-dashed rounded-2xl text-muted-foreground">
-            No epics created yet. Start by breaking down your project into epics.
-          </div>
+          <Card className="border-dashed border-border">
+            <CardContent className="p-8 text-center text-muted-foreground">
+              No epics created yet. Start by breaking down your project into epics.
+            </CardContent>
+          </Card>
         ) : (
           project.epics.map(epic => (
-            <div key={epic.id} className="bg-card border border-border rounded-xl shadow-sm overflow-hidden">
+            <Card key={epic.id} className="border-border overflow-hidden">
               <div 
                 className="p-4 flex items-center justify-between cursor-pointer hover:bg-secondary/30 transition-colors"
                 onClick={() => toggleEpic(epic.id)}
               >
                 <div className="flex items-center gap-3">
                   {expandedEpics[epic.id] ? <ChevronDown className="h-5 w-5 text-muted-foreground" /> : <ChevronRight className="h-5 w-5 text-muted-foreground" />}
-                  <div className="h-8 w-8 rounded-lg bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 flex items-center justify-center">
+                  <div className="h-8 w-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
                     <Target className="h-4 w-4" />
                   </div>
                   <div>
@@ -163,17 +178,17 @@ export default function ProjectDetail() {
                     {epic.description && <p className="text-sm text-muted-foreground">{epic.description}</p>}
                   </div>
                 </div>
-                <button 
+                <Button 
+                  variant="outline" 
+                  size="sm"
                   onClick={(e) => { e.stopPropagation(); setSprintModal({isOpen: true, epicId: epic.id}); }}
-                  className="px-3 py-1.5 text-xs font-medium bg-background border border-border hover:bg-secondary rounded-lg transition-colors flex items-center"
                 >
                   <Plus className="h-3 w-3 mr-1" /> Sprint
-                </button>
+                </Button>
               </div>
 
-              {/* Sprints */}
               {expandedEpics[epic.id] && (
-                <div className="border-t border-border bg-slate-50/50 dark:bg-slate-900/20 p-4 space-y-4">
+                <div className="border-t border-border bg-secondary/10 p-4 space-y-4">
                   {epic.sprints.length === 0 ? (
                     <p className="text-sm text-muted-foreground pl-12 py-2">No sprints in this epic.</p>
                   ) : (
@@ -189,15 +204,16 @@ export default function ProjectDetail() {
                              <span className="font-medium">{sprint.name}</span>
                              <span className="text-xs text-muted-foreground">({formatDate(sprint.startDate)} - {formatDate(sprint.endDate)})</span>
                           </div>
-                          <button 
+                          <Button 
+                            variant="ghost" 
+                            size="sm"
+                            className="text-primary"
                             onClick={(e) => { e.stopPropagation(); setTaskModal({isOpen: true, sprintId: sprint.id}); }}
-                            className="px-2 py-1 text-xs font-medium text-primary hover:bg-primary/10 rounded transition-colors flex items-center"
                           >
                             <Plus className="h-3 w-3 mr-1" /> Task
-                          </button>
+                          </Button>
                         </div>
 
-                        {/* Tasks */}
                         {expandedSprints[sprint.id] && (
                           <div className="p-3 pl-8 space-y-2">
                             {sprint.tasks.length === 0 ? (
@@ -232,104 +248,100 @@ export default function ProjectDetail() {
                   )}
                 </div>
               )}
-            </div>
+            </Card>
           ))
         )}
       </div>
 
-      {/* Epic Modal */}
-      {epicModalOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setEpicModalOpen(false)}></div>
-          <div className="relative bg-card rounded-2xl shadow-xl w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="px-6 py-4 border-b border-border/50">
-              <h2 className="text-xl font-display font-bold">Add Epic</h2>
+      <Dialog open={epicModalOpen} onOpenChange={setEpicModalOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-display text-xl">Add Epic</DialogTitle>
+            <DialogDescription>Create a new epic for this project.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleCreateEpic} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="epic-name">Epic Name</Label>
+              <Input id="epic-name" required type="text" value={epicForm.name} onChange={e => setEpicForm({...epicForm, name: e.target.value})} />
             </div>
-            <form onSubmit={handleCreateEpic} className="p-6 space-y-4">
-              <div>
-                <label className="block text-sm font-medium mb-1.5">Epic Name</label>
-                <input required type="text" value={epicForm.name} onChange={e => setEpicForm({...epicForm, name: e.target.value})} className="w-full px-3 py-2 bg-background border border-border rounded-xl" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-1.5">Description</label>
-                <textarea value={epicForm.description} onChange={e => setEpicForm({...epicForm, description: e.target.value})} className="w-full px-3 py-2 bg-background border border-border rounded-xl" />
-              </div>
-              <div className="pt-4 flex justify-end gap-3 border-t border-border/50">
-                <button type="button" onClick={() => setEpicModalOpen(false)} className="px-4 py-2 text-sm font-medium hover:bg-secondary rounded-xl">Cancel</button>
-                <button type="submit" disabled={createEpicMutation.isPending} className="px-4 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-xl">{createEpicMutation.isPending ? "Adding..." : "Add Epic"}</button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+            <div className="space-y-2">
+              <Label htmlFor="epic-desc">Description</Label>
+              <Textarea id="epic-desc" value={epicForm.description} onChange={e => setEpicForm({...epicForm, description: e.target.value})} />
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="ghost" onClick={() => setEpicModalOpen(false)}>Cancel</Button>
+              <Button type="submit" disabled={createEpicMutation.isPending}>{createEpicMutation.isPending ? "Adding..." : "Add Epic"}</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
-      {/* Sprint Modal */}
-      {sprintModal.isOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setSprintModal({isOpen: false, epicId: null})}></div>
-          <div className="relative bg-card rounded-2xl shadow-xl w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="px-6 py-4 border-b border-border/50">
-              <h2 className="text-xl font-display font-bold">Add Sprint</h2>
+      <Dialog open={sprintModal.isOpen} onOpenChange={(open) => { if(!open) setSprintModal({isOpen: false, epicId: null}); }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-display text-xl">Add Sprint</DialogTitle>
+            <DialogDescription>Create a new sprint within this epic.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleCreateSprint} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="sprint-name">Sprint Name</Label>
+              <Input id="sprint-name" required type="text" value={sprintForm.name} onChange={e => setSprintForm({...sprintForm, name: e.target.value})} placeholder="e.g. Sprint 1" />
             </div>
-            <form onSubmit={handleCreateSprint} className="p-6 space-y-4">
-              <div>
-                <label className="block text-sm font-medium mb-1.5">Sprint Name</label>
-                <input required type="text" value={sprintForm.name} onChange={e => setSprintForm({...sprintForm, name: e.target.value})} className="w-full px-3 py-2 bg-background border border-border rounded-xl" placeholder="e.g. Sprint 1" />
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="sprint-start">Start Date</Label>
+                <Input id="sprint-start" type="date" value={sprintForm.startDate} onChange={e => setSprintForm({...sprintForm, startDate: e.target.value})} />
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium mb-1.5">Start Date</label>
-                  <input type="date" value={sprintForm.startDate} onChange={e => setSprintForm({...sprintForm, startDate: e.target.value})} className="w-full px-3 py-2 bg-background border border-border rounded-xl" />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-1.5">End Date</label>
-                  <input type="date" value={sprintForm.endDate} onChange={e => setSprintForm({...sprintForm, endDate: e.target.value})} className="w-full px-3 py-2 bg-background border border-border rounded-xl" />
-                </div>
+              <div className="space-y-2">
+                <Label htmlFor="sprint-end">End Date</Label>
+                <Input id="sprint-end" type="date" value={sprintForm.endDate} onChange={e => setSprintForm({...sprintForm, endDate: e.target.value})} />
               </div>
-              <div className="pt-4 flex justify-end gap-3 border-t border-border/50">
-                <button type="button" onClick={() => setSprintModal({isOpen: false, epicId: null})} className="px-4 py-2 text-sm font-medium hover:bg-secondary rounded-xl">Cancel</button>
-                <button type="submit" disabled={createSprintMutation.isPending} className="px-4 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-xl">Add Sprint</button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="ghost" onClick={() => setSprintModal({isOpen: false, epicId: null})}>Cancel</Button>
+              <Button type="submit" disabled={createSprintMutation.isPending}>Add Sprint</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
-      {/* Task Modal */}
-      {taskModal.isOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setTaskModal({isOpen: false, sprintId: null})}></div>
-          <div className="relative bg-card rounded-2xl shadow-xl w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="px-6 py-4 border-b border-border/50">
-              <h2 className="text-xl font-display font-bold">Add Task</h2>
+      <Dialog open={taskModal.isOpen} onOpenChange={(open) => { if(!open) setTaskModal({isOpen: false, sprintId: null}); }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-display text-xl">Add Task</DialogTitle>
+            <DialogDescription>Create a new task within this sprint.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleCreateTask} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="task-title">Task Title</Label>
+              <Input id="task-title" required type="text" value={taskForm.title} onChange={e => setTaskForm({...taskForm, title: e.target.value})} />
             </div>
-            <form onSubmit={handleCreateTask} className="p-6 space-y-4">
-              <div>
-                <label className="block text-sm font-medium mb-1.5">Task Title</label>
-                <input required type="text" value={taskForm.title} onChange={e => setTaskForm({...taskForm, title: e.target.value})} className="w-full px-3 py-2 bg-background border border-border rounded-xl" />
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="task-hours">Est. Hours</Label>
+                <Input id="task-hours" type="number" min="0" value={taskForm.estimatedHours} onChange={e => setTaskForm({...taskForm, estimatedHours: Number(e.target.value)})} />
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium mb-1.5">Est. Hours</label>
-                  <input type="number" min="0" value={taskForm.estimatedHours} onChange={e => setTaskForm({...taskForm, estimatedHours: Number(e.target.value)})} className="w-full px-3 py-2 bg-background border border-border rounded-xl" />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-1.5">Priority</label>
-                  <select value={taskForm.priority} onChange={e => setTaskForm({...taskForm, priority: e.target.value as any})} className="w-full px-3 py-2 bg-background border border-border rounded-xl">
-                    <option value="low">Low</option>
-                    <option value="medium">Medium</option>
-                    <option value="high">High</option>
-                  </select>
-                </div>
+              <div className="space-y-2">
+                <Label>Priority</Label>
+                <Select value={taskForm.priority} onValueChange={(val) => setTaskForm({...taskForm, priority: val as any})}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="low">Low</SelectItem>
+                    <SelectItem value="medium">Medium</SelectItem>
+                    <SelectItem value="high">High</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
-              <div className="pt-4 flex justify-end gap-3 border-t border-border/50">
-                <button type="button" onClick={() => setTaskModal({isOpen: false, sprintId: null})} className="px-4 py-2 text-sm font-medium hover:bg-secondary rounded-xl">Cancel</button>
-                <button type="submit" disabled={createTaskMutation.isPending} className="px-4 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-xl">Add Task</button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="ghost" onClick={() => setTaskModal({isOpen: false, sprintId: null})}>Cancel</Button>
+              <Button type="submit" disabled={createTaskMutation.isPending}>Add Task</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
