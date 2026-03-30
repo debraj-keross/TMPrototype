@@ -1,6 +1,7 @@
-import React, { useState } from "react";
-import { useGetResourceUtilization, useGetResourceUtilizationByProject } from "@workspace/api-client-react";
+import React, { useState, useMemo } from "react";
+import { useGetResourceUtilization, useGetResourceUtilizationByProject, useGetTimesheet } from "@workspace/api-client-react";
 import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -11,7 +12,7 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BadgeCustom } from "@/components/ui/badge-custom";
-import { TrendingUp, Users, FolderKanban, ChevronDown, ChevronRight } from "lucide-react";
+import { TrendingUp, Users, FolderKanban, ChevronDown, ChevronRight, ChevronLeft, CalendarDays } from "lucide-react";
 
 const statusColors: Record<string, string> = {
   in_progress: "yellow",
@@ -29,10 +30,37 @@ const statusLabels: Record<string, string> = {
   cancelled: "Cancelled",
 };
 
+const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function formatDateHeader(dateStr: string): string {
+  const d = new Date(dateStr + "T00:00:00");
+  const day = d.getDate().toString().padStart(2, '0');
+  const mon = monthNames[d.getMonth()];
+  const dayName = dayNames[d.getDay()];
+  return `${day}-${mon}, ${dayName}`;
+}
+
+function getWeekStart(date: Date): string {
+  const d = new Date(date);
+  const day = d.getDay();
+  d.setDate(d.getDate() - day);
+  return d.toISOString().split('T')[0];
+}
+
 export default function Resources() {
   const { data: resources, isLoading: loadingTeam } = useGetResourceUtilization();
   const { data: projectResources, isLoading: loadingProject } = useGetResourceUtilizationByProject();
   const [expandedProjects, setExpandedProjects] = useState<Record<number, boolean>>({});
+
+  const [weekOffset, setWeekOffset] = useState(0);
+  const currentWeekStart = useMemo(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + weekOffset * 7);
+    return getWeekStart(d);
+  }, [weekOffset]);
+
+  const { data: timesheet, isLoading: loadingTimesheet } = useGetTimesheet({ weekStart: currentWeekStart });
 
   const toggleProject = (id: number) => {
     setExpandedProjects(prev => ({ ...prev, [id]: !prev[id] }));
@@ -56,6 +84,10 @@ export default function Resources() {
           <TabsTrigger value="project" className="gap-2">
             <FolderKanban className="h-4 w-4" />
             Project View
+          </TabsTrigger>
+          <TabsTrigger value="timesheet" className="gap-2">
+            <CalendarDays className="h-4 w-4" />
+            Timesheet
           </TabsTrigger>
         </TabsList>
 
@@ -280,6 +312,114 @@ export default function Resources() {
               })
             )}
           </div>
+        </TabsContent>
+
+        <TabsContent value="timesheet">
+          <Card className="border-border overflow-hidden">
+            <div className="p-4 border-b border-border flex items-center justify-between bg-secondary/20">
+              <Button variant="ghost" size="icon" onClick={() => setWeekOffset(prev => prev - 1)}>
+                <ChevronLeft className="h-5 w-5" />
+              </Button>
+              <div className="text-center">
+                <h3 className="font-semibold">
+                  {timesheet?.weekStart && timesheet?.weekEnd
+                    ? `${formatDateHeader(timesheet.weekStart).split(',')[0]} — ${formatDateHeader(timesheet.weekEnd).split(',')[0]}`
+                    : 'Loading...'}
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  {weekOffset === 0 ? 'Current Week' : weekOffset === -1 ? 'Last Week' : weekOffset === 1 ? 'Next Week' : ''}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                {weekOffset !== 0 && (
+                  <Button variant="outline" size="sm" onClick={() => setWeekOffset(0)}>Today</Button>
+                )}
+                <Button variant="ghost" size="icon" onClick={() => setWeekOffset(prev => prev + 1)}>
+                  <ChevronRight className="h-5 w-5" />
+                </Button>
+              </div>
+            </div>
+            {loadingTimesheet ? (
+              <div className="p-8 text-center text-muted-foreground">Loading timesheet...</div>
+            ) : (
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="bg-secondary/50 hover:bg-secondary/50">
+                      <TableHead className="px-4 py-3 font-semibold text-xs uppercase text-muted-foreground min-w-[150px] sticky left-0 bg-secondary/50 z-10">Assignee Name</TableHead>
+                      <TableHead className="px-4 py-3 font-semibold text-xs uppercase text-muted-foreground min-w-[150px]">Project Name</TableHead>
+                      <TableHead className="px-4 py-3 font-semibold text-xs uppercase text-muted-foreground min-w-[150px]">Task Name</TableHead>
+                      {timesheet?.dates?.map(date => (
+                        <TableHead key={date} className="px-3 py-3 font-semibold text-xs uppercase text-muted-foreground text-center min-w-[100px]">
+                          {formatDateHeader(date)}
+                        </TableHead>
+                      ))}
+                      <TableHead className="px-4 py-3 font-semibold text-xs uppercase text-muted-foreground text-center min-w-[80px] sticky right-0 bg-secondary/50 z-10">Total</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {!timesheet?.rows || timesheet.rows.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={(timesheet?.dates?.length || 7) + 4} className="px-6 py-8 text-center text-muted-foreground">
+                          No time logged for this week. Navigate to previous weeks to see logged hours.
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      timesheet.rows.map((row, idx) => (
+                        <TableRow key={`${row.userId}-${row.taskId}-${idx}`} className="hover:bg-secondary/20">
+                          <TableCell className="px-4 py-3 sticky left-0 bg-background z-10">
+                            <div className="flex items-center gap-2">
+                              <div className="h-7 w-7 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs shrink-0">
+                                {row.userName.charAt(0).toUpperCase()}
+                              </div>
+                              <span className="font-medium text-sm truncate">{row.userName}</span>
+                            </div>
+                          </TableCell>
+                          <TableCell className="px-4 py-3 text-sm text-muted-foreground truncate">{row.projectName || '—'}</TableCell>
+                          <TableCell className="px-4 py-3 text-sm truncate">{row.taskTitle || '—'}</TableCell>
+                          {timesheet.dates.map(date => {
+                            const hours = row.dailyHours[date] || 0;
+                            return (
+                              <TableCell key={date} className="px-3 py-3 text-center">
+                                {hours > 0 ? (
+                                  <span className={`text-sm font-medium ${hours >= 8 ? 'text-yellow-400' : hours > 0 ? 'text-foreground' : ''}`}>
+                                    {hours}h
+                                  </span>
+                                ) : (
+                                  <span className="text-muted-foreground/30">—</span>
+                                )}
+                              </TableCell>
+                            );
+                          })}
+                          <TableCell className="px-4 py-3 text-center sticky right-0 bg-background z-10">
+                            <span className="font-bold text-sm text-primary">{row.total}h</span>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                    {timesheet?.rows && timesheet.rows.length > 0 && (
+                      <TableRow className="bg-secondary/30 font-semibold">
+                        <TableCell colSpan={3} className="px-4 py-3 sticky left-0 bg-secondary/30 z-10 text-sm">
+                          Total
+                        </TableCell>
+                        {timesheet.dates.map(date => {
+                          const dayTotal = timesheet.rows.reduce((sum, r) => sum + (r.dailyHours[date] || 0), 0);
+                          return (
+                            <TableCell key={date} className="px-3 py-3 text-center text-sm">
+                              {dayTotal > 0 ? <span className="font-bold">{dayTotal}h</span> : <span className="text-muted-foreground/30">—</span>}
+                            </TableCell>
+                          );
+                        })}
+                        <TableCell className="px-4 py-3 text-center sticky right-0 bg-secondary/30 z-10">
+                          <span className="font-bold text-primary">{timesheet.rows.reduce((sum, r) => sum + r.total, 0)}h</span>
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </Card>
         </TabsContent>
       </Tabs>
     </div>

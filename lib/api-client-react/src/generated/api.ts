@@ -25,6 +25,7 @@ import type {
   CreateUser,
   DashboardSummary,
   Epic,
+  GetTimesheetParams,
   HealthStatus,
   Project,
   ProjectDetail,
@@ -35,6 +36,7 @@ import type {
   Task,
   TaskDetail,
   TimeLog,
+  TimesheetData,
   UpdateEpic,
   UpdateProject,
   UpdateSprint,
@@ -2626,6 +2628,100 @@ export function useGetResourceUtilization<
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetResourceUtilizationQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get weekly timesheet data with daily hour breakdowns
+ */
+export const getGetTimesheetUrl = (params?: GetTimesheetParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/dashboard/timesheet?${stringifiedParams}`
+    : `/api/dashboard/timesheet`;
+};
+
+export const getTimesheet = async (
+  params?: GetTimesheetParams,
+  options?: RequestInit,
+): Promise<TimesheetData> => {
+  return customFetch<TimesheetData>(getGetTimesheetUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetTimesheetQueryKey = (params?: GetTimesheetParams) => {
+  return [`/api/dashboard/timesheet`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetTimesheetQueryOptions = <
+  TData = Awaited<ReturnType<typeof getTimesheet>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetTimesheetParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getTimesheet>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetTimesheetQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getTimesheet>>> = ({
+    signal,
+  }) => getTimesheet(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getTimesheet>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetTimesheetQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getTimesheet>>
+>;
+export type GetTimesheetQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get weekly timesheet data with daily hour breakdowns
+ */
+
+export function useGetTimesheet<
+  TData = Awaited<ReturnType<typeof getTimesheet>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetTimesheetParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getTimesheet>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetTimesheetQueryOptions(params, options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

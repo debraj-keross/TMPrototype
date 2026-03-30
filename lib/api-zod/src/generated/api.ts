@@ -625,6 +625,31 @@ export const GetResourceUtilizationResponse = zod.array(
 );
 
 /**
+ * @summary Get weekly timesheet data with daily hour breakdowns
+ */
+export const GetTimesheetQueryParams = zod.object({
+  weekStart: zod.date().optional(),
+});
+
+export const GetTimesheetResponse = zod.object({
+  weekStart: zod.coerce.date(),
+  weekEnd: zod.coerce.date(),
+  dates: zod.array(zod.coerce.date()),
+  rows: zod.array(
+    zod.object({
+      userId: zod.number(),
+      userName: zod.string(),
+      taskId: zod.number().nullish(),
+      taskTitle: zod.string().nullish(),
+      projectId: zod.number().nullish(),
+      projectName: zod.string().nullish(),
+      dailyHours: zod.record(zod.string(), zod.number()),
+      total: zod.number(),
+    }),
+  ),
+});
+
+/**
  * @summary Get resource utilization grouped by project with planned vs actual hours
  */
 export const GetResourceUtilizationByProjectResponseItem = zod.object({

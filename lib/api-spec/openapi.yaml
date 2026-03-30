@@ -595,6 +595,26 @@ paths:
                 items:
                   $ref: "#/components/schemas/ResourceUtilization"
 
+  /dashboard/timesheet:
+    get:
+      operationId: getTimesheet
+      tags: [dashboard]
+      summary: Get weekly timesheet data with daily hour breakdowns
+      parameters:
+        - name: weekStart
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Timesheet data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TimesheetData"
+
   /dashboard/resource-utilization-by-project:
     get:
       operationId: getResourceUtilizationByProject
@@ -1267,6 +1287,53 @@ components:
         assignedHours:
           type: number
         actualHours:
+          type: number
+
+    TimesheetData:
+      type: object
+      required: [weekStart, weekEnd, dates, rows]
+      properties:
+        weekStart:
+          type: string
+          format: date
+        weekEnd:
+          type: string
+          format: date
+        dates:
+          type: array
+          items:
+            type: string
+            format: date
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimesheetRow"
+
+    TimesheetRow:
+      type: object
+      required: [userId, userName, dailyHours, total]
+      properties:
+        userId:
+          type: integer
+        userName:
+          type: string
+        taskId:
+          type: integer
+          nullable: true
+        taskTitle:
+          type: string
+          nullable: true
+        projectId:
+          type: integer
+          nullable: true
+        projectName:
+          type: string
+          nullable: true
+        dailyHours:
+          type: object
+          additionalProperties:
+            type: number
+        total:
           type: number
 
     ProjectResourceUtilization:

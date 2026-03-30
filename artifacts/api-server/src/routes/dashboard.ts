@@ -125,6 +125,99 @@ router.get("/dashboard/resource-utilization", async (_req, res): Promise<void> =
   res.json(utilization);
 });
 
+router.get("/dashboard/timesheet", async (req, res): Promise<void> => {
+  const weekStart = req.query.weekStart as string | undefined;
+
+  let startDate: Date;
+  if (weekStart) {
+    startDate = new Date(weekStart);
+  } else {
+    startDate = new Date();
+    const day = startDate.getDay();
+    startDate.setDate(startDate.getDate() - day);
+  }
+  startDate.setHours(0, 0, 0, 0);
+
+  const endDate = new Date(startDate);
+  endDate.setDate(endDate.getDate() + 6);
+
+  const startStr = startDate.toISOString().split('T')[0];
+  const endStr = endDate.toISOString().split('T')[0];
+
+  const rows = await db
+    .select({
+      logId: timeLogsTable.id,
+      userId: timeLogsTable.userId,
+      userName: usersTable.name,
+      taskId: timeLogsTable.taskId,
+      taskTitle: tasksTable.title,
+      projectId: projectsTable.id,
+      projectName: projectsTable.name,
+      hours: timeLogsTable.hours,
+      logDate: timeLogsTable.logDate,
+    })
+    .from(timeLogsTable)
+    .innerJoin(usersTable, eq(timeLogsTable.userId, usersTable.id))
+    .leftJoin(tasksTable, eq(timeLogsTable.taskId, tasksTable.id))
+    .leftJoin(sprintsTable, eq(tasksTable.sprintId, sprintsTable.id))
+    .leftJoin(epicsTable, eq(sprintsTable.epicId, epicsTable.id))
+    .leftJoin(projectsTable, eq(epicsTable.projectId, projectsTable.id))
+    .where(
+      and(
+        sql`${timeLogsTable.logDate} >= ${startStr}`,
+        sql`${timeLogsTable.logDate} <= ${endStr}`
+      )
+    )
+    .orderBy(usersTable.name, projectsTable.name, tasksTable.title);
+
+  const dates: string[] = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(startDate);
+    d.setDate(d.getDate() + i);
+    dates.push(d.toISOString().split('T')[0]);
+  }
+
+  type TimesheetRow = {
+    userId: number;
+    userName: string;
+    taskId: number | null;
+    taskTitle: string | null;
+    projectId: number | null;
+    projectName: string | null;
+    dailyHours: Record<string, number>;
+    total: number;
+  };
+
+  const rowMap = new Map<string, TimesheetRow>();
+
+  for (const row of rows) {
+    const key = `${row.userId}-${row.taskId ?? 'none'}`;
+    if (!rowMap.has(key)) {
+      rowMap.set(key, {
+        userId: row.userId,
+        userName: row.userName,
+        taskId: row.taskId,
+        taskTitle: row.taskTitle,
+        projectId: row.projectId,
+        projectName: row.projectName,
+        dailyHours: {},
+        total: 0,
+      });
+    }
+    const entry = rowMap.get(key)!;
+    const dateKey = row.logDate;
+    entry.dailyHours[dateKey] = (entry.dailyHours[dateKey] || 0) + Number(row.hours);
+    entry.total += Number(row.hours);
+  }
+
+  res.json({
+    weekStart: startStr,
+    weekEnd: endStr,
+    dates,
+    rows: Array.from(rowMap.values()),
+  });
+});
+
 router.get("/dashboard/resource-utilization-by-project", async (_req, res): Promise<void> => {
   const projects = await db.select().from(projectsTable);
 

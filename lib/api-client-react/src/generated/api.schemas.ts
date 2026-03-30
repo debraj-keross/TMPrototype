@@ -478,6 +478,26 @@ export interface ResourceUtilization {
   projects?: ResourceProjectAllocation[];
 }
 
+export type TimesheetRowDailyHours = { [key: string]: number };
+
+export interface TimesheetRow {
+  userId: number;
+  userName: string;
+  taskId?: number | null;
+  taskTitle?: string | null;
+  projectId?: number | null;
+  projectName?: string | null;
+  dailyHours: TimesheetRowDailyHours;
+  total: number;
+}
+
+export interface TimesheetData {
+  weekStart: string;
+  weekEnd: string;
+  dates: string[];
+  rows: TimesheetRow[];
+}
+
 export interface ProjectMemberUtilization {
   userId: number | null;
   userName: string;
@@ -515,3 +535,7 @@ export interface ProjectStatusReport {
   startDate?: string | null;
   endDate?: string | null;
 }
+
+export type GetTimesheetParams = {
+  weekStart?: string;
+};
