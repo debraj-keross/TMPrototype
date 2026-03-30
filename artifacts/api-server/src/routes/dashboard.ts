@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { sql, eq } from "drizzle-orm";
+import { sql, eq, and, inArray } from "drizzle-orm";
 import { db, projectsTable, epicsTable, sprintsTable, tasksTable, subtasksTable, usersTable, timeLogsTable } from "@workspace/db";
 
 const router: IRouter = Router();
@@ -196,6 +196,133 @@ router.get("/dashboard/project-status", async (_req, res): Promise<void> => {
   );
 
   res.json(report);
+});
+
+router.get("/dashboard/resource-utilization/:projectId", async (req, res): Promise<void> => {
+  const projectId = parseInt(req.params.projectId);
+  if (isNaN(projectId)) {
+    res.status(400).json({ error: "Invalid project ID" });
+    return;
+  }
+
+  const [project] = await db.select().from(projectsTable).where(eq(projectsTable.id, projectId));
+  if (!project) {
+    res.status(404).json({ error: "Project not found" });
+    return;
+  }
+
+  const taskOwners = await db
+    .select({
+      ownerId: tasksTable.ownerId,
+      estimatedHours: sql<number>`COALESCE(sum(${tasksTable.estimatedHours}), 0)`,
+      totalTasks: sql<number>`count(*)::int`,
+      doneTasks: sql<number>`count(*) filter (where ${tasksTable.status} in ('done', 'completed'))::int`,
+      inProgressTasks: sql<number>`count(*) filter (where ${tasksTable.status} = 'in_progress')::int`,
+      todoTasks: sql<number>`count(*) filter (where ${tasksTable.status} = 'todo')::int`,
+      blockedTasks: sql<number>`count(*) filter (where ${tasksTable.status} = 'blocked')::int`,
+    })
+    .from(tasksTable)
+    .innerJoin(sprintsTable, eq(tasksTable.sprintId, sprintsTable.id))
+    .innerJoin(epicsTable, eq(sprintsTable.epicId, epicsTable.id))
+    .where(and(eq(epicsTable.projectId, projectId), sql`${tasksTable.ownerId} is not null`))
+    .groupBy(tasksTable.ownerId);
+
+  const ownerIds = taskOwners.map(t => t.ownerId!).filter(Boolean);
+  if (ownerIds.length === 0) {
+    res.json([]);
+    return;
+  }
+
+  const users = await db
+    .select()
+    .from(usersTable)
+    .where(inArray(usersTable.id, ownerIds));
+  const userMap = new Map(users.map(u => [u.id, u]));
+
+  const subtaskOwners = await db
+    .select({
+      ownerId: subtasksTable.ownerId,
+      estimatedHours: sql<number>`COALESCE(sum(${subtasksTable.estimatedHours}), 0)`,
+      totalSubtasks: sql<number>`count(*)::int`,
+      doneSubtasks: sql<number>`count(*) filter (where ${subtasksTable.status} in ('done', 'completed'))::int`,
+    })
+    .from(subtasksTable)
+    .innerJoin(tasksTable, eq(subtasksTable.taskId, tasksTable.id))
+    .innerJoin(sprintsTable, eq(tasksTable.sprintId, sprintsTable.id))
+    .innerJoin(epicsTable, eq(sprintsTable.epicId, epicsTable.id))
+    .where(and(eq(epicsTable.projectId, projectId), sql`${subtasksTable.ownerId} is not null`))
+    .groupBy(subtasksTable.ownerId);
+  const subtaskMap = new Map(subtaskOwners.map(s => [s.ownerId!, s]));
+
+  const actualHoursRows = await db
+    .select({
+      userId: timeLogsTable.userId,
+      hours: sql<number>`COALESCE(sum(${timeLogsTable.hours}), 0)`,
+    })
+    .from(timeLogsTable)
+    .innerJoin(tasksTable, eq(timeLogsTable.taskId, tasksTable.id))
+    .innerJoin(sprintsTable, eq(tasksTable.sprintId, sprintsTable.id))
+    .innerJoin(epicsTable, eq(sprintsTable.epicId, epicsTable.id))
+    .where(eq(epicsTable.projectId, projectId))
+    .groupBy(timeLogsTable.userId);
+  const actualMap = new Map(actualHoursRows.map(r => [r.userId, Number(r.hours)]));
+
+  const epicBreakdown = await db
+    .select({
+      ownerId: tasksTable.ownerId,
+      epicId: epicsTable.id,
+      epicName: epicsTable.name,
+      estimatedHours: sql<number>`COALESCE(sum(${tasksTable.estimatedHours}), 0)`,
+      totalTasks: sql<number>`count(*)::int`,
+      doneTasks: sql<number>`count(*) filter (where ${tasksTable.status} in ('done', 'completed'))::int`,
+    })
+    .from(tasksTable)
+    .innerJoin(sprintsTable, eq(tasksTable.sprintId, sprintsTable.id))
+    .innerJoin(epicsTable, eq(sprintsTable.epicId, epicsTable.id))
+    .where(and(eq(epicsTable.projectId, projectId), sql`${tasksTable.ownerId} is not null`))
+    .groupBy(tasksTable.ownerId, epicsTable.id, epicsTable.name);
+
+  const epicsByOwner = new Map<number, any[]>();
+  for (const row of epicBreakdown) {
+    if (!row.ownerId) continue;
+    if (!epicsByOwner.has(row.ownerId)) epicsByOwner.set(row.ownerId, []);
+    epicsByOwner.get(row.ownerId)!.push({
+      epicId: row.epicId,
+      epicName: row.epicName,
+      estimatedHours: Number(row.estimatedHours),
+      totalTasks: Number(row.totalTasks),
+      doneTasks: Number(row.doneTasks),
+    });
+  }
+
+  const result = taskOwners.map(t => {
+    const user = userMap.get(t.ownerId!);
+    const sub = subtaskMap.get(t.ownerId!) ?? { estimatedHours: 0, totalSubtasks: 0, doneSubtasks: 0 };
+    const assignedHours = Number(t.estimatedHours) + Number(sub.estimatedHours);
+    const actualHours = actualMap.get(t.ownerId!) ?? 0;
+    const availableHours = (user?.availableHoursPerWeek ?? 40) * 4;
+    const utilizationPercentage = availableHours > 0 ? Math.round((assignedHours / availableHours) * 100) : 0;
+
+    return {
+      userId: t.ownerId!,
+      userName: user?.name ?? "Unknown",
+      role: user?.role ?? "team_member",
+      availableHours,
+      assignedHours,
+      actualHours,
+      utilizationPercentage,
+      totalTasks: Number(t.totalTasks),
+      doneTasks: Number(t.doneTasks),
+      inProgressTasks: Number(t.inProgressTasks),
+      todoTasks: Number(t.todoTasks),
+      blockedTasks: Number(t.blockedTasks),
+      totalSubtasks: Number(sub.totalSubtasks),
+      doneSubtasks: Number(sub.doneSubtasks),
+      epics: epicsByOwner.get(t.ownerId!) ?? [],
+    };
+  });
+
+  res.json(result);
 });
 
 router.get("/dashboard/project-status/:id", async (req, res): Promise<void> => {

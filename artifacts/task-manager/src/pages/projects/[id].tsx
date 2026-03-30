@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from "react";
 import { useRoute } from "wouter";
+import { useQuery } from "@tanstack/react-query";
 import {
   useGetProject,
   useCreateEpic,
@@ -61,7 +62,7 @@ import {
   Target, LayoutList, MoreHorizontal, Pencil, Trash2,
   Search, Filter, Bug, Zap, BookOpen, CheckSquare,
   Columns3, List, Play, Square, XCircle, CheckCircle2,
-  User,
+  User, Users, TrendingUp, BarChart3,
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -109,7 +110,19 @@ export default function ProjectDetail() {
   const [expandedSprints, setExpandedSprints] = useState<Record<number, boolean>>({});
   const [expandedTasks, setExpandedTasks] = useState<Record<number, boolean>>({});
 
-  const [activeView, setActiveView] = useState<"list" | "board">("list");
+  const [activeView, setActiveView] = useState<"list" | "board" | "resources">("list");
+
+  const { data: resourceData, isLoading: resourceLoading } = useQuery({
+    queryKey: ["project-resource-utilization", projectId],
+    queryFn: async () => {
+      const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, "");
+      const res = await fetch(`${baseUrl}/api/dashboard/resource-utilization/${projectId}`);
+      if (!res.ok) throw new Error("Failed to fetch resource utilization");
+      return res.json();
+    },
+    enabled: activeView === "resources" && projectId > 0,
+  });
+
   const [searchTerm, setSearchTerm] = useState("");
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [filterPriority, setFilterPriority] = useState<string>("all");
@@ -370,6 +383,7 @@ export default function ProjectDetail() {
           <TabsList>
             <TabsTrigger value="list" className="gap-1.5"><List className="h-4 w-4" /> Task List</TabsTrigger>
             <TabsTrigger value="board" className="gap-1.5"><Columns3 className="h-4 w-4" /> Board</TabsTrigger>
+            <TabsTrigger value="resources" className="gap-1.5"><Users className="h-4 w-4" /> Resource Utilisation</TabsTrigger>
           </TabsList>
         </Tabs>
         <Button variant="secondary" onClick={() => { setEpicForm({ name: "", description: "", ownerId: undefined }); setEpicModalOpen(true); }}>
@@ -377,7 +391,7 @@ export default function ProjectDetail() {
         </Button>
       </div>
 
-      <div className="flex flex-wrap gap-3 items-center">
+      {activeView !== "resources" && <div className="flex flex-wrap gap-3 items-center">
         <div className="relative flex-1 min-w-[200px] max-w-sm">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input placeholder="Search tasks..." className="pl-9" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
@@ -422,7 +436,7 @@ export default function ProjectDetail() {
             <SelectItem value="planned">Planned</SelectItem>
           </SelectContent>
         </Select>
-      </div>
+      </div>}
 
       {activeView === "list" && (
         <div className="space-y-4">
@@ -654,6 +668,172 @@ export default function ProjectDetail() {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {activeView === "resources" && (
+        <div className="space-y-6">
+          {resourceLoading ? (
+            <div className="text-muted-foreground py-8 text-center">Loading resource data...</div>
+          ) : !resourceData || resourceData.length === 0 ? (
+            <Card className="border-dashed border-border">
+              <CardContent className="p-8 text-center text-muted-foreground">
+                <Users className="h-10 w-10 mx-auto mb-3 opacity-40" />
+                <p className="text-lg font-medium">No resource data available</p>
+                <p className="text-sm mt-1">Assign tasks to team members to see their utilization in this project.</p>
+              </CardContent>
+            </Card>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {(() => {
+                  const totalAssigned = resourceData.reduce((s: number, r: any) => s + r.assignedHours, 0);
+                  const totalActual = resourceData.reduce((s: number, r: any) => s + r.actualHours, 0);
+                  const totalTasks = resourceData.reduce((s: number, r: any) => s + r.totalTasks, 0);
+                  const totalDone = resourceData.reduce((s: number, r: any) => s + r.doneTasks, 0);
+                  const avgUtil = resourceData.length > 0 ? Math.round(resourceData.reduce((s: number, r: any) => s + r.utilizationPercentage, 0) / resourceData.length) : 0;
+                  return (
+                    <>
+                      <Card className="border-border">
+                        <CardContent className="p-4">
+                          <div className="flex items-center gap-3">
+                            <div className="h-10 w-10 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center"><Users className="h-5 w-5" /></div>
+                            <div>
+                              <p className="text-sm text-muted-foreground">Team Members</p>
+                              <p className="text-2xl font-bold">{resourceData.length}</p>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                      <Card className="border-border">
+                        <CardContent className="p-4">
+                          <div className="flex items-center gap-3">
+                            <div className="h-10 w-10 rounded-lg bg-green-500/10 text-green-400 flex items-center justify-center"><Clock className="h-5 w-5" /></div>
+                            <div>
+                              <p className="text-sm text-muted-foreground">Assigned / Actual</p>
+                              <p className="text-2xl font-bold">{totalAssigned}h <span className="text-base text-muted-foreground font-normal">/ {totalActual}h</span></p>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                      <Card className="border-border">
+                        <CardContent className="p-4">
+                          <div className="flex items-center gap-3">
+                            <div className="h-10 w-10 rounded-lg bg-purple-500/10 text-purple-400 flex items-center justify-center"><BarChart3 className="h-5 w-5" /></div>
+                            <div>
+                              <p className="text-sm text-muted-foreground">Avg Utilization</p>
+                              <p className="text-2xl font-bold">{avgUtil}%</p>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                      <Card className="border-border">
+                        <CardContent className="p-4">
+                          <div className="flex items-center gap-3">
+                            <div className="h-10 w-10 rounded-lg bg-yellow-500/10 text-yellow-400 flex items-center justify-center"><CheckSquare className="h-5 w-5" /></div>
+                            <div>
+                              <p className="text-sm text-muted-foreground">Tasks Completed</p>
+                              <p className="text-2xl font-bold">{totalDone} <span className="text-base text-muted-foreground font-normal">/ {totalTasks}</span></p>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    </>
+                  );
+                })()}
+              </div>
+
+              <Card className="border-border">
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead>
+                      <tr className="bg-secondary/50 border-b border-border">
+                        <th className="px-6 py-4 text-left font-semibold text-xs uppercase text-muted-foreground">Team Member</th>
+                        <th className="px-4 py-4 text-center font-semibold text-xs uppercase text-muted-foreground">Tasks</th>
+                        <th className="px-4 py-4 text-center font-semibold text-xs uppercase text-muted-foreground">Status Breakdown</th>
+                        <th className="px-4 py-4 text-center font-semibold text-xs uppercase text-muted-foreground">Assigned</th>
+                        <th className="px-4 py-4 text-center font-semibold text-xs uppercase text-muted-foreground">Actual</th>
+                        <th className="px-6 py-4 font-semibold text-xs uppercase text-muted-foreground w-[220px]">Utilization</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {resourceData.map((res: any) => {
+                        let colorClass = "bg-green-500";
+                        if (res.utilizationPercentage > 110) colorClass = "bg-red-500";
+                        else if (res.utilizationPercentage > 90) colorClass = "bg-yellow-500";
+                        else if (res.utilizationPercentage < 50) colorClass = "bg-slate-500";
+
+                        return (
+                          <React.Fragment key={res.userId}>
+                            <tr className="group border-b border-border/50 hover:bg-secondary/20 transition-colors">
+                              <td className="px-6 py-4">
+                                <div className="flex items-center gap-3">
+                                  <div className="h-10 w-10 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold">
+                                    {res.userName.charAt(0).toUpperCase()}
+                                  </div>
+                                  <div>
+                                    <p className="font-semibold text-foreground">{res.userName}</p>
+                                    <p className="text-xs text-muted-foreground">{res.role?.replace('_', ' ').toUpperCase()}</p>
+                                  </div>
+                                </div>
+                              </td>
+                              <td className="px-4 py-4 text-center">
+                                <span className="font-bold text-lg">{res.totalTasks}</span>
+                                {res.totalSubtasks > 0 && <span className="text-xs text-muted-foreground block">+{res.totalSubtasks} subtasks</span>}
+                              </td>
+                              <td className="px-4 py-4">
+                                <div className="flex items-center justify-center gap-1.5">
+                                  {res.doneTasks > 0 && <span className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded bg-green-500/15 text-green-400">{res.doneTasks} done</span>}
+                                  {res.inProgressTasks > 0 && <span className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-400">{res.inProgressTasks} active</span>}
+                                  {res.todoTasks > 0 && <span className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded bg-slate-500/15 text-slate-400">{res.todoTasks} todo</span>}
+                                  {res.blockedTasks > 0 && <span className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded bg-red-500/15 text-red-400">{res.blockedTasks} blocked</span>}
+                                </div>
+                              </td>
+                              <td className="px-4 py-4 text-center font-medium">{res.assignedHours}h</td>
+                              <td className="px-4 py-4 text-center font-medium">{res.actualHours}h</td>
+                              <td className="px-6 py-4">
+                                <div className="flex items-center gap-3">
+                                  <div className="flex-1 h-2.5 bg-secondary rounded-full overflow-hidden">
+                                    <div className={`h-full ${colorClass} transition-all duration-1000`} style={{ width: `${Math.min(res.utilizationPercentage, 100)}%` }} />
+                                  </div>
+                                  <span className="font-bold w-12 text-right">{Math.round(res.utilizationPercentage)}%</span>
+                                </div>
+                              </td>
+                            </tr>
+                            {res.epics && res.epics.length > 0 && (
+                              <tr className="border-b border-border/30 hidden group-hover:table-row bg-secondary/10">
+                                <td colSpan={6} className="px-6 pb-4 pt-1">
+                                  <div className="pl-14 pr-4">
+                                    <p className="text-xs font-medium text-muted-foreground mb-2 flex items-center"><TrendingUp className="h-3 w-3 mr-1" /> Epic Breakdown</p>
+                                    <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                                      {res.epics.map((ep: any) => (
+                                        <div key={ep.epicId} className="text-xs bg-background border border-border p-2.5 rounded-lg">
+                                          <div className="flex justify-between mb-1">
+                                            <span className="truncate pr-2 font-medium">{ep.epicName}</span>
+                                            <span className="shrink-0 text-muted-foreground">{ep.estimatedHours}h</span>
+                                          </div>
+                                          <div className="flex items-center gap-2">
+                                            <div className="flex-1 h-1.5 bg-secondary rounded-full overflow-hidden">
+                                              <div className="h-full bg-primary transition-all" style={{ width: `${ep.totalTasks > 0 ? Math.round((ep.doneTasks / ep.totalTasks) * 100) : 0}%` }} />
+                                            </div>
+                                            <span className="text-muted-foreground">{ep.doneTasks}/{ep.totalTasks}</span>
+                                          </div>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
+                                </td>
+                              </tr>
+                            )}
+                          </React.Fragment>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </Card>
+            </>
+          )}
         </div>
       )}
 
