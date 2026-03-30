@@ -9,7 +9,6 @@
 export interface TimeLog {
   id: number;
   taskId?: number | null;
-  subtaskId?: number | null;
   userId: number;
   userName?: string | null;
   hours: number;

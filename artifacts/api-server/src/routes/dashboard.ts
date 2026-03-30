@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { sql, eq, and, inArray } from "drizzle-orm";
-import { db, projectsTable, epicsTable, sprintsTable, tasksTable, subtasksTable, usersTable, timeLogsTable } from "@workspace/db";
+import { db, projectsTable, epicsTable, sprintsTable, tasksTable, usersTable, timeLogsTable } from "@workspace/db";
 
 const router: IRouter = Router();
 
@@ -64,13 +64,6 @@ router.get("/dashboard/resource-utilization", async (_req, res): Promise<void> =
         .from(tasksTable)
         .where(eq(tasksTable.ownerId, user.id));
 
-      const [subtaskAssigned] = await db
-        .select({
-          hours: sql<number>`COALESCE(sum(${subtasksTable.estimatedHours}), 0)`,
-        })
-        .from(subtasksTable)
-        .where(eq(subtasksTable.ownerId, user.id));
-
       const [actualResult] = await db
         .select({
           hours: sql<number>`COALESCE(sum(${timeLogsTable.hours}), 0)`,
@@ -78,7 +71,7 @@ router.get("/dashboard/resource-utilization", async (_req, res): Promise<void> =
         .from(timeLogsTable)
         .where(eq(timeLogsTable.userId, user.id));
 
-      const assignedHours = Number(assignedResult?.hours ?? 0) + Number(subtaskAssigned?.hours ?? 0);
+      const assignedHours = Number(assignedResult?.hours ?? 0);
       const actualHours = Number(actualResult?.hours ?? 0);
       const availableHours = user.availableHoursPerWeek * 4;
       const utilizationPercentage = availableHours > 0 ? Math.round((actualHours / availableHours) * 100) : 0;
@@ -239,21 +232,6 @@ router.get("/dashboard/resource-utilization/:projectId", async (req, res): Promi
     .where(inArray(usersTable.id, ownerIds));
   const userMap = new Map(users.map(u => [u.id, u]));
 
-  const subtaskOwners = await db
-    .select({
-      ownerId: subtasksTable.ownerId,
-      estimatedHours: sql<number>`COALESCE(sum(${subtasksTable.estimatedHours}), 0)`,
-      totalSubtasks: sql<number>`count(*)::int`,
-      doneSubtasks: sql<number>`count(*) filter (where ${subtasksTable.status} in ('done', 'completed'))::int`,
-    })
-    .from(subtasksTable)
-    .innerJoin(tasksTable, eq(subtasksTable.taskId, tasksTable.id))
-    .innerJoin(sprintsTable, eq(tasksTable.sprintId, sprintsTable.id))
-    .innerJoin(epicsTable, eq(sprintsTable.epicId, epicsTable.id))
-    .where(and(eq(epicsTable.projectId, projectId), sql`${subtasksTable.ownerId} is not null`))
-    .groupBy(subtasksTable.ownerId);
-  const subtaskMap = new Map(subtaskOwners.map(s => [s.ownerId!, s]));
-
   const actualHoursRows = await db
     .select({
       userId: timeLogsTable.userId,
@@ -297,8 +275,7 @@ router.get("/dashboard/resource-utilization/:projectId", async (req, res): Promi
 
   const result = taskOwners.map(t => {
     const user = userMap.get(t.ownerId!);
-    const sub = subtaskMap.get(t.ownerId!) ?? { estimatedHours: 0, totalSubtasks: 0, doneSubtasks: 0 };
-    const assignedHours = Number(t.estimatedHours) + Number(sub.estimatedHours);
+    const assignedHours = Number(t.estimatedHours);
     const actualHours = actualMap.get(t.ownerId!) ?? 0;
     const availableHours = (user?.availableHoursPerWeek ?? 40) * 4;
     const utilizationPercentage = availableHours > 0 ? Math.round((assignedHours / availableHours) * 100) : 0;
@@ -316,8 +293,6 @@ router.get("/dashboard/resource-utilization/:projectId", async (req, res): Promi
       inProgressTasks: Number(t.inProgressTasks),
       todoTasks: Number(t.todoTasks),
       blockedTasks: Number(t.blockedTasks),
-      totalSubtasks: Number(sub.totalSubtasks),
-      doneSubtasks: Number(sub.doneSubtasks),
       epics: epicsByOwner.get(t.ownerId!) ?? [],
     };
   });

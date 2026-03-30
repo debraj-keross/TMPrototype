@@ -44,7 +44,7 @@ A full-stack task management system with 5 primary modules, dark theme, ShadCN U
 ### Modules
 
 1. **Dashboard** (`/`) — Summary overview with project stats, task completion, hours tracking, charts
-2. **Projects** (`/projects`) — Project list and detail views with hierarchical task structure (Epic → Sprint → Task → Subtask)
+2. **Projects** (`/projects`) — Project list and detail views with hierarchical task structure (Epic → Sprint → Task)
    - **Task List View** — Hierarchical expand/collapse tree with full CRUD (create/edit/delete) for all entity levels
    - **Board View** — Kanban board with 4 columns (To Do, In Progress, Done, Blocked)
    - **Search & Filtering** — By keyword, status, priority, type, sprint status
@@ -60,8 +60,7 @@ A full-stack task management system with 5 primary modules, dark theme, ShadCN U
 - `epics` — belongs to project, has ownerId (FK to users)
 - `sprints` — belongs to epic, has status (planned/active/completed/cancelled), start/end dates
 - `tasks` — belongs to sprint, type (task/bug/story/improvement), status (todo/in_progress/done/blocked), priority (low/medium/high/critical), ownerId, estimatedHours, startDate, endDate, plannedDuration
-- `subtasks` — belongs to task, type, status, priority, ownerId, estimatedHours, startDate, endDate
-- `time_logs` — tracks actual hours logged against tasks/subtasks by users
+- `time_logs` — tracks actual hours logged against tasks by users
 
 ### API Endpoints
 
@@ -69,11 +68,11 @@ A full-stack task management system with 5 primary modules, dark theme, ShadCN U
 - `/api/projects/:id/epics` — CRUD for epics (with ownerName join)
 - `/api/epics/:id/sprints` — CRUD for sprints (with status management)
 - `/api/sprints/:id/tasks` — CRUD for tasks (with type, dates, assignee)
-- `/api/tasks/:id/subtasks` — CRUD for subtasks (with type, priority, dates)
 - `/api/users` — CRUD for users
 - `/api/time-logs` — Create/delete time logs
 - `/api/dashboard/summary` — Dashboard summary data
-- `/api/dashboard/resource-utilization` — Resource utilization metrics
+- `/api/dashboard/resource-utilization` — Resource utilization metrics (global)
+- `/api/dashboard/resource-utilization/:projectId` — Resource utilization for a specific project
 - `/api/dashboard/project-status` — Project status report data
 - `/api/dashboard/project-status/:id` — Detailed project status with sprint breakdowns
 

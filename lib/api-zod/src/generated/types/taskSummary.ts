@@ -5,7 +5,6 @@
  * Task Management System API
  * OpenAPI spec version: 0.1.0
  */
-import type { Subtask } from "./subtask";
 
 export interface TaskSummary {
   id: number;
@@ -20,5 +19,4 @@ export interface TaskSummary {
   startDate?: Date | null;
   endDate?: Date | null;
   plannedDuration?: number | null;
-  subtasks?: Subtask[];
 }

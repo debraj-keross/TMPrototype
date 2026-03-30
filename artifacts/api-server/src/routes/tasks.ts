@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { eq, sql } from "drizzle-orm";
-import { db, tasksTable, subtasksTable, usersTable, timeLogsTable } from "@workspace/db";
+import { db, tasksTable, usersTable, timeLogsTable } from "@workspace/db";
 import {
   ListTasksParams,
   CreateTaskParams,
@@ -56,7 +56,7 @@ router.post("/sprints/:sprintId/tasks", async (req, res): Promise<void> => {
     return;
   }
   const [task] = await db.insert(tasksTable).values({ ...parsed.data, sprintId: params.data.sprintId }).returning();
-  res.status(201).json({ ...task, actualHours: 0, ownerName: null, subtasks: [] });
+  res.status(201).json({ ...task, actualHours: 0, ownerName: null });
 });
 
 router.get("/tasks/:id", async (req, res): Promise<void> => {
@@ -93,32 +93,10 @@ router.get("/tasks/:id", async (req, res): Promise<void> => {
     return;
   }
 
-  const subtaskRows = await db
-    .select({
-      id: subtasksTable.id,
-      taskId: subtasksTable.taskId,
-      title: subtasksTable.title,
-      type: subtasksTable.type,
-      status: subtasksTable.status,
-      priority: subtasksTable.priority,
-      ownerId: subtasksTable.ownerId,
-      ownerName: usersTable.name,
-      estimatedHours: subtasksTable.estimatedHours,
-      startDate: subtasksTable.startDate,
-      endDate: subtasksTable.endDate,
-      actualHours: sql<number>`COALESCE((SELECT SUM(tl2.hours) FROM time_logs tl2 WHERE tl2.subtask_id = ${subtasksTable.id}), 0)`,
-      createdAt: subtasksTable.createdAt,
-    })
-    .from(subtasksTable)
-    .leftJoin(usersTable, eq(subtasksTable.ownerId, usersTable.id))
-    .where(eq(subtasksTable.taskId, params.data.id))
-    .orderBy(subtasksTable.createdAt);
-
   const timeLogs = await db
     .select({
       id: timeLogsTable.id,
       taskId: timeLogsTable.taskId,
-      subtaskId: timeLogsTable.subtaskId,
       userId: timeLogsTable.userId,
       userName: usersTable.name,
       hours: timeLogsTable.hours,
@@ -131,7 +109,7 @@ router.get("/tasks/:id", async (req, res): Promise<void> => {
     .where(eq(timeLogsTable.taskId, params.data.id))
     .orderBy(timeLogsTable.createdAt);
 
-  res.json({ ...task, subtasks: subtaskRows, timeLogs });
+  res.json({ ...task, timeLogs });
 });
 
 router.put("/tasks/:id", async (req, res): Promise<void> => {

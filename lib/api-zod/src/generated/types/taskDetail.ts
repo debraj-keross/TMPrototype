@@ -5,7 +5,6 @@
  * Task Management System API
  * OpenAPI spec version: 0.1.0
  */
-import type { Subtask } from "./subtask";
 import type { TaskDetailType } from "./taskDetailType";
 import type { TimeLog } from "./timeLog";
 
@@ -25,6 +24,5 @@ export interface TaskDetail {
   endDate?: Date | null;
   plannedDuration?: number | null;
   createdAt: Date;
-  subtasks: Subtask[];
   timeLogs: TimeLog[];
 }

@@ -6,15 +6,12 @@ import {
   useCreateEpic,
   useCreateSprint,
   useCreateTask,
-  useCreateSubtask,
   useUpdateEpic,
   useUpdateSprint,
   useUpdateTask,
-  useUpdateSubtask,
   useDeleteEpic,
   useDeleteSprint,
   useDeleteTask,
-  useDeleteSubtask,
   useListUsers,
 } from "@workspace/api-client-react";
 import { BadgeCustom } from "@/components/ui/badge-custom";
@@ -96,19 +93,15 @@ export default function ProjectDetail() {
   const createEpicMutation = useCreateEpic();
   const createSprintMutation = useCreateSprint();
   const createTaskMutation = useCreateTask();
-  const createSubtaskMutation = useCreateSubtask();
   const updateEpicMutation = useUpdateEpic();
   const updateSprintMutation = useUpdateSprint();
   const updateTaskMutation = useUpdateTask();
-  const updateSubtaskMutation = useUpdateSubtask();
   const deleteEpicMutation = useDeleteEpic();
   const deleteSprintMutation = useDeleteSprint();
   const deleteTaskMutation = useDeleteTask();
-  const deleteSubtaskMutation = useDeleteSubtask();
 
   const [expandedEpics, setExpandedEpics] = useState<Record<number, boolean>>({});
   const [expandedSprints, setExpandedSprints] = useState<Record<number, boolean>>({});
-  const [expandedTasks, setExpandedTasks] = useState<Record<number, boolean>>({});
 
   const [activeView, setActiveView] = useState<"list" | "board" | "resources">("list");
 
@@ -135,8 +128,6 @@ export default function ProjectDetail() {
   const [editSprintModal, setEditSprintModal] = useState<{ isOpen: boolean; sprint: any | null }>({ isOpen: false, sprint: null });
   const [taskModal, setTaskModal] = useState<{ isOpen: boolean; sprintId: number | null }>({ isOpen: false, sprintId: null });
   const [editTaskModal, setEditTaskModal] = useState<{ isOpen: boolean; task: any | null }>({ isOpen: false, task: null });
-  const [subtaskModal, setSubtaskModal] = useState<{ isOpen: boolean; taskId: number | null }>({ isOpen: false, taskId: null });
-  const [editSubtaskModal, setEditSubtaskModal] = useState<{ isOpen: boolean; subtask: any | null }>({ isOpen: false, subtask: null });
   const [deleteDialog, setDeleteDialog] = useState<{ isOpen: boolean; type: string; id: number; name: string }>({ isOpen: false, type: "", id: 0, name: "" });
 
   const [epicForm, setEpicForm] = useState({ name: "", description: "", ownerId: undefined as number | undefined });
@@ -146,16 +137,10 @@ export default function ProjectDetail() {
     priority: "medium" as TaskPriority, estimatedHours: 0, ownerId: undefined as number | undefined,
     startDate: "", endDate: "", plannedDuration: undefined as number | undefined,
   });
-  const [subtaskForm, setSubtaskForm] = useState({
-    title: "", type: "task" as TaskType, status: "todo" as TaskStatus,
-    priority: "medium" as TaskPriority, estimatedHours: 0, ownerId: undefined as number | undefined,
-    startDate: "", endDate: "",
-  });
 
   const invalidateProject = () => queryClient.invalidateQueries({ queryKey: [`/api/projects/${projectId}`] });
   const toggleEpic = (id: number) => setExpandedEpics(prev => ({ ...prev, [id]: !prev[id] }));
   const toggleSprint = (id: number) => setExpandedSprints(prev => ({ ...prev, [id]: !prev[id] }));
-  const toggleTask = (id: number) => setExpandedTasks(prev => ({ ...prev, [id]: !prev[id] }));
 
   const allTasks = useMemo(() => {
     if (!project) return [];
@@ -240,37 +225,12 @@ export default function ProjectDetail() {
     );
   };
 
-  const handleCreateSubtask = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!subtaskModal.taskId) return;
-    createSubtaskMutation.mutate(
-      { taskId: subtaskModal.taskId, data: { ...subtaskForm, ownerId: subtaskForm.ownerId || undefined, startDate: subtaskForm.startDate || undefined, endDate: subtaskForm.endDate || undefined } },
-      {
-        onSuccess: () => {
-          setSubtaskModal({ isOpen: false, taskId: null });
-          setSubtaskForm({ title: "", type: "task", status: "todo", priority: "medium", estimatedHours: 0, ownerId: undefined, startDate: "", endDate: "" });
-          invalidateProject();
-        }
-      }
-    );
-  };
-
-  const handleEditSubtask = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editSubtaskModal.subtask) return;
-    updateSubtaskMutation.mutate(
-      { id: editSubtaskModal.subtask.id, data: { ...subtaskForm, ownerId: subtaskForm.ownerId || null, startDate: subtaskForm.startDate || undefined, endDate: subtaskForm.endDate || undefined } },
-      { onSuccess: () => { setEditSubtaskModal({ isOpen: false, subtask: null }); invalidateProject(); } }
-    );
-  };
-
   const handleDelete = () => {
     const { type, id } = deleteDialog;
     const opts = { onSuccess: () => { setDeleteDialog({ isOpen: false, type: "", id: 0, name: "" }); invalidateProject(); } };
     if (type === "epic") deleteEpicMutation.mutate({ id }, opts);
     else if (type === "sprint") deleteSprintMutation.mutate({ id }, opts);
     else if (type === "task") deleteTaskMutation.mutate({ id }, opts);
-    else if (type === "subtask") deleteSubtaskMutation.mutate({ id }, opts);
   };
 
   const handleSprintAction = (sprint: any, action: SprintStatus) => {
@@ -305,15 +265,6 @@ export default function ProjectDetail() {
       plannedDuration: task.plannedDuration || undefined,
     });
     setEditTaskModal({ isOpen: true, task });
-  };
-
-  const openEditSubtask = (subtask: any) => {
-    setSubtaskForm({
-      title: subtask.title, type: subtask.type || "task", status: subtask.status,
-      priority: subtask.priority || "medium", estimatedHours: subtask.estimatedHours,
-      ownerId: subtask.ownerId || undefined, startDate: subtask.startDate || "", endDate: subtask.endDate || "",
-    });
-    setEditSubtaskModal({ isOpen: true, subtask });
   };
 
   const boardColumns: { key: TaskStatus; label: string; color: string }[] = [
@@ -531,74 +482,40 @@ export default function ProjectDetail() {
                                     <p className="text-sm text-muted-foreground py-1">No tasks{searchTerm || filterStatus !== "all" ? " matching filters" : ""}.</p>
                                   ) : (
                                     sprintTasks.map((task: any) => (
-                                      <div key={task.id}>
-                                        <div className="flex items-center justify-between p-2.5 bg-secondary/30 hover:bg-secondary/60 rounded-md border border-border/50 transition-colors group">
-                                          <div className="flex items-center gap-3 flex-1 min-w-0">
-                                            <button onClick={() => toggleTask(task.id)} className="text-muted-foreground hover:text-foreground">
-                                              {(task.subtasks?.length > 0) ? (expandedTasks[task.id] ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />) : <div className="w-4" />}
-                                            </button>
-                                            {typeIcons[task.type as TaskType] || typeIcons.task}
-                                            <div className="flex-1 min-w-0">
-                                              <p className="text-sm font-medium truncate">{task.title}</p>
-                                              <div className="flex items-center gap-2 mt-1 flex-wrap">
-                                                <BadgeCustom variant="status" value={task.status} className="text-[10px] px-1.5 py-0" />
-                                                <BadgeCustom variant="priority" value={task.priority} className="text-[10px] px-1.5 py-0" />
-                                                {task.startDate && <span className="text-[10px] text-muted-foreground flex items-center gap-0.5"><Calendar className="h-2.5 w-2.5" />{formatDate(task.startDate)}</span>}
-                                              </div>
+                                      <div key={task.id} className="flex items-center justify-between p-2.5 bg-secondary/30 hover:bg-secondary/60 rounded-md border border-border/50 transition-colors group">
+                                        <div className="flex items-center gap-3 flex-1 min-w-0">
+                                          {typeIcons[task.type as TaskType] || typeIcons.task}
+                                          <div className="flex-1 min-w-0">
+                                            <p className="text-sm font-medium truncate">{task.title}</p>
+                                            <div className="flex items-center gap-2 mt-1 flex-wrap">
+                                              <BadgeCustom variant="status" value={task.status} className="text-[10px] px-1.5 py-0" />
+                                              <BadgeCustom variant="priority" value={task.priority} className="text-[10px] px-1.5 py-0" />
+                                              {task.startDate && <span className="text-[10px] text-muted-foreground flex items-center gap-0.5"><Calendar className="h-2.5 w-2.5" />{formatDate(task.startDate)}</span>}
                                             </div>
-                                          </div>
-                                          <div className="flex items-center gap-3">
-                                            <div className="text-right text-xs">
-                                              <div className="flex items-center text-muted-foreground mb-1">
-                                                <Clock className="h-3 w-3 mr-1" />
-                                                {task.actualHours}/{task.estimatedHours}h
-                                              </div>
-                                              {task.ownerName && <span className="text-foreground font-medium">{task.ownerName}</span>}
-                                            </div>
-                                            {task.subtasks?.length > 0 && <span className="text-[10px] text-muted-foreground bg-secondary px-1.5 py-0.5 rounded">{task.subtasks.filter((s: any) => s.status === "done").length}/{task.subtasks.length}</span>}
-                                            <DropdownMenu>
-                                              <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover:opacity-100"><MoreHorizontal className="h-3.5 w-3.5" /></Button></DropdownMenuTrigger>
-                                              <DropdownMenuContent align="end">
-                                                <DropdownMenuItem onClick={() => setSubtaskModal({ isOpen: true, taskId: task.id })}><Plus className="h-4 w-4 mr-2" />Add Subtask</DropdownMenuItem>
-                                                <DropdownMenuItem onClick={() => openEditTask(task)}><Pencil className="h-4 w-4 mr-2" />Edit Task</DropdownMenuItem>
-                                                <DropdownMenuSeparator />
-                                                {task.status !== "todo" && <DropdownMenuItem onClick={() => handleQuickStatusChange(task.id, "todo")}>Set To Do</DropdownMenuItem>}
-                                                {task.status !== "in_progress" && <DropdownMenuItem onClick={() => handleQuickStatusChange(task.id, "in_progress")}>Set In Progress</DropdownMenuItem>}
-                                                {task.status !== "done" && <DropdownMenuItem onClick={() => handleQuickStatusChange(task.id, "done")}>Set Done</DropdownMenuItem>}
-                                                {task.status !== "blocked" && <DropdownMenuItem onClick={() => handleQuickStatusChange(task.id, "blocked")}>Set Blocked</DropdownMenuItem>}
-                                                <DropdownMenuSeparator />
-                                                <DropdownMenuItem className="text-destructive" onClick={() => setDeleteDialog({ isOpen: true, type: "task", id: task.id, name: task.title })}><Trash2 className="h-4 w-4 mr-2" />Delete Task</DropdownMenuItem>
-                                              </DropdownMenuContent>
-                                            </DropdownMenu>
                                           </div>
                                         </div>
-
-                                        {expandedTasks[task.id] && task.subtasks?.length > 0 && (
-                                          <div className="ml-10 mt-1 space-y-1">
-                                            {task.subtasks.map((subtask: any) => (
-                                              <div key={subtask.id} className="flex items-center justify-between p-2 bg-secondary/15 hover:bg-secondary/30 rounded border border-border/30 transition-colors group/sub">
-                                                <div className="flex items-center gap-2 flex-1 min-w-0">
-                                                  <div className="h-1.5 w-1.5 rounded-full bg-muted-foreground" />
-                                                  {typeIcons[subtask.type as TaskType] || typeIcons.task}
-                                                  <span className="text-xs font-medium truncate">{subtask.title}</span>
-                                                  <BadgeCustom variant="status" value={subtask.status} className="text-[9px] px-1 py-0" />
-                                                  <BadgeCustom variant="priority" value={subtask.priority} className="text-[9px] px-1 py-0" />
-                                                </div>
-                                                <div className="flex items-center gap-2">
-                                                  {subtask.ownerName && <span className="text-[10px] text-muted-foreground">{subtask.ownerName}</span>}
-                                                  <span className="text-[10px] text-muted-foreground">{subtask.estimatedHours}h</span>
-                                                  <DropdownMenu>
-                                                    <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-6 w-6 opacity-0 group-hover/sub:opacity-100"><MoreHorizontal className="h-3 w-3" /></Button></DropdownMenuTrigger>
-                                                    <DropdownMenuContent align="end">
-                                                      <DropdownMenuItem onClick={() => openEditSubtask(subtask)}><Pencil className="h-4 w-4 mr-2" />Edit</DropdownMenuItem>
-                                                      <DropdownMenuItem className="text-destructive" onClick={() => setDeleteDialog({ isOpen: true, type: "subtask", id: subtask.id, name: subtask.title })}><Trash2 className="h-4 w-4 mr-2" />Delete</DropdownMenuItem>
-                                                    </DropdownMenuContent>
-                                                  </DropdownMenu>
-                                                </div>
-                                              </div>
-                                            ))}
+                                        <div className="flex items-center gap-3">
+                                          <div className="text-right text-xs">
+                                            <div className="flex items-center text-muted-foreground mb-1">
+                                              <Clock className="h-3 w-3 mr-1" />
+                                              {task.actualHours}/{task.estimatedHours}h
+                                            </div>
+                                            {task.ownerName && <span className="text-foreground font-medium">{task.ownerName}</span>}
                                           </div>
-                                        )}
+                                          <DropdownMenu>
+                                            <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover:opacity-100"><MoreHorizontal className="h-3.5 w-3.5" /></Button></DropdownMenuTrigger>
+                                            <DropdownMenuContent align="end">
+                                              <DropdownMenuItem onClick={() => openEditTask(task)}><Pencil className="h-4 w-4 mr-2" />Edit Task</DropdownMenuItem>
+                                              <DropdownMenuSeparator />
+                                              {task.status !== "todo" && <DropdownMenuItem onClick={() => handleQuickStatusChange(task.id, "todo")}>Set To Do</DropdownMenuItem>}
+                                              {task.status !== "in_progress" && <DropdownMenuItem onClick={() => handleQuickStatusChange(task.id, "in_progress")}>Set In Progress</DropdownMenuItem>}
+                                              {task.status !== "done" && <DropdownMenuItem onClick={() => handleQuickStatusChange(task.id, "done")}>Set Done</DropdownMenuItem>}
+                                              {task.status !== "blocked" && <DropdownMenuItem onClick={() => handleQuickStatusChange(task.id, "blocked")}>Set Blocked</DropdownMenuItem>}
+                                              <DropdownMenuSeparator />
+                                              <DropdownMenuItem className="text-destructive" onClick={() => setDeleteDialog({ isOpen: true, type: "task", id: task.id, name: task.title })}><Trash2 className="h-4 w-4 mr-2" />Delete Task</DropdownMenuItem>
+                                            </DropdownMenuContent>
+                                          </DropdownMenu>
+                                        </div>
                                       </div>
                                     ))
                                   )}
@@ -651,13 +568,6 @@ export default function ProjectDetail() {
                             </div>
                           )}
                         </div>
-                        {task.subtasks?.length > 0 && (
-                          <div className="mt-2 pt-2 border-t border-border/50">
-                            <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
-                              <CheckSquare className="h-2.5 w-2.5" /> {task.subtasks.filter((s: any) => s.status === "done").length}/{task.subtasks.length} subtasks
-                            </div>
-                          </div>
-                        )}
                       </CardContent>
                     </Card>
                   ))}
@@ -779,7 +689,6 @@ export default function ProjectDetail() {
                               </td>
                               <td className="px-4 py-4 text-center">
                                 <span className="font-bold text-lg">{res.totalTasks}</span>
-                                {res.totalSubtasks > 0 && <span className="text-xs text-muted-foreground block">+{res.totalSubtasks} subtasks</span>}
                               </td>
                               <td className="px-4 py-4">
                                 <div className="flex items-center justify-center gap-1.5">
@@ -1141,165 +1050,14 @@ export default function ProjectDetail() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={subtaskModal.isOpen} onOpenChange={(open) => { if (!open) setSubtaskModal({ isOpen: false, taskId: null }); }}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="font-display text-xl">Add Subtask</DialogTitle>
-            <DialogDescription>Create a subtask within this task.</DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleCreateSubtask} className="space-y-4">
-            <div className="space-y-2">
-              <Label>Subtask Title</Label>
-              <Input required value={subtaskForm.title} onChange={e => setSubtaskForm({ ...subtaskForm, title: e.target.value })} />
-            </div>
-            <div className="grid grid-cols-3 gap-3">
-              <div className="space-y-2">
-                <Label>Type</Label>
-                <Select value={subtaskForm.type} onValueChange={(v) => setSubtaskForm({ ...subtaskForm, type: v as TaskType })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="task">Task</SelectItem>
-                    <SelectItem value="bug">Bug</SelectItem>
-                    <SelectItem value="story">Story</SelectItem>
-                    <SelectItem value="improvement">Improvement</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label>Priority</Label>
-                <Select value={subtaskForm.priority} onValueChange={(v) => setSubtaskForm({ ...subtaskForm, priority: v as TaskPriority })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="low">Low</SelectItem>
-                    <SelectItem value="medium">Medium</SelectItem>
-                    <SelectItem value="high">High</SelectItem>
-                    <SelectItem value="critical">Critical</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label>Status</Label>
-                <Select value={subtaskForm.status} onValueChange={(v) => setSubtaskForm({ ...subtaskForm, status: v as TaskStatus })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="todo">To Do</SelectItem>
-                    <SelectItem value="in_progress">In Progress</SelectItem>
-                    <SelectItem value="done">Done</SelectItem>
-                    <SelectItem value="blocked">Blocked</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label>Assignee</Label>
-              {renderUserSelect(subtaskForm.ownerId, (v) => setSubtaskForm({ ...subtaskForm, ownerId: v }), "subtask-owner")}
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Start Date</Label>
-                <Input type="date" value={subtaskForm.startDate} onChange={e => setSubtaskForm({ ...subtaskForm, startDate: e.target.value })} />
-              </div>
-              <div className="space-y-2">
-                <Label>End Date</Label>
-                <Input type="date" value={subtaskForm.endDate} onChange={e => setSubtaskForm({ ...subtaskForm, endDate: e.target.value })} />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label>Est. Hours</Label>
-              <Input type="number" min="0" step="0.5" value={subtaskForm.estimatedHours} onChange={e => setSubtaskForm({ ...subtaskForm, estimatedHours: Number(e.target.value) })} />
-            </div>
-            <DialogFooter>
-              <Button type="button" variant="ghost" onClick={() => setSubtaskModal({ isOpen: false, taskId: null })}>Cancel</Button>
-              <Button type="submit" disabled={createSubtaskMutation.isPending}>Add Subtask</Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={editSubtaskModal.isOpen} onOpenChange={(open) => { if (!open) setEditSubtaskModal({ isOpen: false, subtask: null }); }}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="font-display text-xl">Edit Subtask</DialogTitle>
-            <DialogDescription>Update subtask details.</DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleEditSubtask} className="space-y-4">
-            <div className="space-y-2">
-              <Label>Subtask Title</Label>
-              <Input required value={subtaskForm.title} onChange={e => setSubtaskForm({ ...subtaskForm, title: e.target.value })} />
-            </div>
-            <div className="grid grid-cols-3 gap-3">
-              <div className="space-y-2">
-                <Label>Type</Label>
-                <Select value={subtaskForm.type} onValueChange={(v) => setSubtaskForm({ ...subtaskForm, type: v as TaskType })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="task">Task</SelectItem>
-                    <SelectItem value="bug">Bug</SelectItem>
-                    <SelectItem value="story">Story</SelectItem>
-                    <SelectItem value="improvement">Improvement</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label>Priority</Label>
-                <Select value={subtaskForm.priority} onValueChange={(v) => setSubtaskForm({ ...subtaskForm, priority: v as TaskPriority })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="low">Low</SelectItem>
-                    <SelectItem value="medium">Medium</SelectItem>
-                    <SelectItem value="high">High</SelectItem>
-                    <SelectItem value="critical">Critical</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label>Status</Label>
-                <Select value={subtaskForm.status} onValueChange={(v) => setSubtaskForm({ ...subtaskForm, status: v as TaskStatus })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="todo">To Do</SelectItem>
-                    <SelectItem value="in_progress">In Progress</SelectItem>
-                    <SelectItem value="done">Done</SelectItem>
-                    <SelectItem value="blocked">Blocked</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label>Assignee</Label>
-              {renderUserSelect(subtaskForm.ownerId, (v) => setSubtaskForm({ ...subtaskForm, ownerId: v }), "edit-subtask-owner")}
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Start Date</Label>
-                <Input type="date" value={subtaskForm.startDate} onChange={e => setSubtaskForm({ ...subtaskForm, startDate: e.target.value })} />
-              </div>
-              <div className="space-y-2">
-                <Label>End Date</Label>
-                <Input type="date" value={subtaskForm.endDate} onChange={e => setSubtaskForm({ ...subtaskForm, endDate: e.target.value })} />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label>Est. Hours</Label>
-              <Input type="number" min="0" step="0.5" value={subtaskForm.estimatedHours} onChange={e => setSubtaskForm({ ...subtaskForm, estimatedHours: Number(e.target.value) })} />
-            </div>
-            <DialogFooter>
-              <Button type="button" variant="ghost" onClick={() => setEditSubtaskModal({ isOpen: false, subtask: null })}>Cancel</Button>
-              <Button type="submit" disabled={updateSubtaskMutation.isPending}>Save Changes</Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
       <AlertDialog open={deleteDialog.isOpen} onOpenChange={(open) => { if (!open) setDeleteDialog({ isOpen: false, type: "", id: 0, name: "" }); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete {deleteDialog.type}?</AlertDialogTitle>
             <AlertDialogDescription>
               Are you sure you want to delete "{deleteDialog.name}"? This action cannot be undone.
-              {deleteDialog.type === "epic" && " All sprints, tasks, and subtasks within this epic will also be deleted."}
-              {deleteDialog.type === "sprint" && " All tasks and subtasks within this sprint will also be deleted."}
-              {deleteDialog.type === "task" && " All subtasks within this task will also be deleted."}
+              {deleteDialog.type === "epic" && " All sprints and tasks within this epic will also be deleted."}
+              {deleteDialog.type === "sprint" && " All tasks within this sprint will also be deleted."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

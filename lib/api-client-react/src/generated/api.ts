@@ -20,7 +20,6 @@ import type {
   CreateEpic,
   CreateProject,
   CreateSprint,
-  CreateSubtask,
   CreateTask,
   CreateTimeLog,
   CreateUser,
@@ -32,14 +31,12 @@ import type {
   ProjectStatusReport,
   ResourceUtilization,
   Sprint,
-  Subtask,
   Task,
   TaskDetail,
   TimeLog,
   UpdateEpic,
   UpdateProject,
   UpdateSprint,
-  UpdateSubtask,
   UpdateTask,
   UpdateUser,
   User,
@@ -1409,7 +1406,7 @@ export const useCreateTask = <
 };
 
 /**
- * @summary Get task details with subtasks
+ * @summary Get task details
  */
 export const getGetTaskUrl = (id: number) => {
   return `/api/tasks/${id}`;
@@ -1463,7 +1460,7 @@ export type GetTaskQueryResult = NonNullable<
 export type GetTaskQueryError = ErrorType<unknown>;
 
 /**
- * @summary Get task details with subtasks
+ * @summary Get task details
  */
 
 export function useGetTask<
@@ -1654,351 +1651,6 @@ export const useDeleteTask = <
   TContext
 > => {
   return useMutation(getDeleteTaskMutationOptions(options));
-};
-
-/**
- * @summary List subtasks for a task
- */
-export const getListSubtasksUrl = (taskId: number) => {
-  return `/api/tasks/${taskId}/subtasks`;
-};
-
-export const listSubtasks = async (
-  taskId: number,
-  options?: RequestInit,
-): Promise<Subtask[]> => {
-  return customFetch<Subtask[]>(getListSubtasksUrl(taskId), {
-    ...options,
-    method: "GET",
-  });
-};
-
-export const getListSubtasksQueryKey = (taskId: number) => {
-  return [`/api/tasks/${taskId}/subtasks`] as const;
-};
-
-export const getListSubtasksQueryOptions = <
-  TData = Awaited<ReturnType<typeof listSubtasks>>,
-  TError = ErrorType<unknown>,
->(
-  taskId: number,
-  options?: {
-    query?: UseQueryOptions<
-      Awaited<ReturnType<typeof listSubtasks>>,
-      TError,
-      TData
-    >;
-    request?: SecondParameter<typeof customFetch>;
-  },
-) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey = queryOptions?.queryKey ?? getListSubtasksQueryKey(taskId);
-
-  const queryFn: QueryFunction<Awaited<ReturnType<typeof listSubtasks>>> = ({
-    signal,
-  }) => listSubtasks(taskId, { signal, ...requestOptions });
-
-  return {
-    queryKey,
-    queryFn,
-    enabled: !!taskId,
-    ...queryOptions,
-  } as UseQueryOptions<
-    Awaited<ReturnType<typeof listSubtasks>>,
-    TError,
-    TData
-  > & { queryKey: QueryKey };
-};
-
-export type ListSubtasksQueryResult = NonNullable<
-  Awaited<ReturnType<typeof listSubtasks>>
->;
-export type ListSubtasksQueryError = ErrorType<unknown>;
-
-/**
- * @summary List subtasks for a task
- */
-
-export function useListSubtasks<
-  TData = Awaited<ReturnType<typeof listSubtasks>>,
-  TError = ErrorType<unknown>,
->(
-  taskId: number,
-  options?: {
-    query?: UseQueryOptions<
-      Awaited<ReturnType<typeof listSubtasks>>,
-      TError,
-      TData
-    >;
-    request?: SecondParameter<typeof customFetch>;
-  },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
-  const queryOptions = getListSubtasksQueryOptions(taskId, options);
-
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-    queryKey: QueryKey;
-  };
-
-  return { ...query, queryKey: queryOptions.queryKey };
-}
-
-/**
- * @summary Create a subtask
- */
-export const getCreateSubtaskUrl = (taskId: number) => {
-  return `/api/tasks/${taskId}/subtasks`;
-};
-
-export const createSubtask = async (
-  taskId: number,
-  createSubtask: CreateSubtask,
-  options?: RequestInit,
-): Promise<Subtask> => {
-  return customFetch<Subtask>(getCreateSubtaskUrl(taskId), {
-    ...options,
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...options?.headers },
-    body: JSON.stringify(createSubtask),
-  });
-};
-
-export const getCreateSubtaskMutationOptions = <
-  TError = ErrorType<unknown>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof createSubtask>>,
-    TError,
-    { taskId: number; data: BodyType<CreateSubtask> },
-    TContext
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof createSubtask>>,
-  TError,
-  { taskId: number; data: BodyType<CreateSubtask> },
-  TContext
-> => {
-  const mutationKey = ["createSubtask"];
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof createSubtask>>,
-    { taskId: number; data: BodyType<CreateSubtask> }
-  > = (props) => {
-    const { taskId, data } = props ?? {};
-
-    return createSubtask(taskId, data, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type CreateSubtaskMutationResult = NonNullable<
-  Awaited<ReturnType<typeof createSubtask>>
->;
-export type CreateSubtaskMutationBody = BodyType<CreateSubtask>;
-export type CreateSubtaskMutationError = ErrorType<unknown>;
-
-/**
- * @summary Create a subtask
- */
-export const useCreateSubtask = <
-  TError = ErrorType<unknown>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof createSubtask>>,
-    TError,
-    { taskId: number; data: BodyType<CreateSubtask> },
-    TContext
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseMutationResult<
-  Awaited<ReturnType<typeof createSubtask>>,
-  TError,
-  { taskId: number; data: BodyType<CreateSubtask> },
-  TContext
-> => {
-  return useMutation(getCreateSubtaskMutationOptions(options));
-};
-
-/**
- * @summary Update a subtask
- */
-export const getUpdateSubtaskUrl = (id: number) => {
-  return `/api/subtasks/${id}`;
-};
-
-export const updateSubtask = async (
-  id: number,
-  updateSubtask: UpdateSubtask,
-  options?: RequestInit,
-): Promise<Subtask> => {
-  return customFetch<Subtask>(getUpdateSubtaskUrl(id), {
-    ...options,
-    method: "PUT",
-    headers: { "Content-Type": "application/json", ...options?.headers },
-    body: JSON.stringify(updateSubtask),
-  });
-};
-
-export const getUpdateSubtaskMutationOptions = <
-  TError = ErrorType<unknown>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof updateSubtask>>,
-    TError,
-    { id: number; data: BodyType<UpdateSubtask> },
-    TContext
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof updateSubtask>>,
-  TError,
-  { id: number; data: BodyType<UpdateSubtask> },
-  TContext
-> => {
-  const mutationKey = ["updateSubtask"];
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof updateSubtask>>,
-    { id: number; data: BodyType<UpdateSubtask> }
-  > = (props) => {
-    const { id, data } = props ?? {};
-
-    return updateSubtask(id, data, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type UpdateSubtaskMutationResult = NonNullable<
-  Awaited<ReturnType<typeof updateSubtask>>
->;
-export type UpdateSubtaskMutationBody = BodyType<UpdateSubtask>;
-export type UpdateSubtaskMutationError = ErrorType<unknown>;
-
-/**
- * @summary Update a subtask
- */
-export const useUpdateSubtask = <
-  TError = ErrorType<unknown>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof updateSubtask>>,
-    TError,
-    { id: number; data: BodyType<UpdateSubtask> },
-    TContext
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseMutationResult<
-  Awaited<ReturnType<typeof updateSubtask>>,
-  TError,
-  { id: number; data: BodyType<UpdateSubtask> },
-  TContext
-> => {
-  return useMutation(getUpdateSubtaskMutationOptions(options));
-};
-
-/**
- * @summary Delete a subtask
- */
-export const getDeleteSubtaskUrl = (id: number) => {
-  return `/api/subtasks/${id}`;
-};
-
-export const deleteSubtask = async (
-  id: number,
-  options?: RequestInit,
-): Promise<void> => {
-  return customFetch<void>(getDeleteSubtaskUrl(id), {
-    ...options,
-    method: "DELETE",
-  });
-};
-
-export const getDeleteSubtaskMutationOptions = <
-  TError = ErrorType<unknown>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof deleteSubtask>>,
-    TError,
-    { id: number },
-    TContext
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof deleteSubtask>>,
-  TError,
-  { id: number },
-  TContext
-> => {
-  const mutationKey = ["deleteSubtask"];
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof deleteSubtask>>,
-    { id: number }
-  > = (props) => {
-    const { id } = props ?? {};
-
-    return deleteSubtask(id, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type DeleteSubtaskMutationResult = NonNullable<
-  Awaited<ReturnType<typeof deleteSubtask>>
->;
-
-export type DeleteSubtaskMutationError = ErrorType<unknown>;
-
-/**
- * @summary Delete a subtask
- */
-export const useDeleteSubtask = <
-  TError = ErrorType<unknown>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof deleteSubtask>>,
-    TError,
-    { id: number },
-    TContext
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseMutationResult<
-  Awaited<ReturnType<typeof deleteSubtask>>,
-  TError,
-  { id: number },
-  TContext
-> => {
-  return useMutation(getDeleteSubtaskMutationOptions(options));
 };
 
 /**
@@ -2324,7 +1976,7 @@ export const useDeleteUser = <
 };
 
 /**
- * @summary Log time against a task or subtask
+ * @summary Log time against a task
  */
 export const getCreateTimeLogUrl = () => {
   return `/api/time-logs`;
@@ -2387,7 +2039,7 @@ export type CreateTimeLogMutationBody = BodyType<CreateTimeLog>;
 export type CreateTimeLogMutationError = ErrorType<unknown>;
 
 /**
- * @summary Log time against a task or subtask
+ * @summary Log time against a task
  */
 export const useCreateTimeLog = <
   TError = ErrorType<unknown>,

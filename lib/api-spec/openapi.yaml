@@ -17,8 +17,6 @@ tags:
     description: Sprint management
   - name: tasks
     description: Task management
-  - name: subtasks
-    description: Sub-task management
   - name: users
     description: User management
   - name: timeLogs
@@ -338,7 +336,7 @@ paths:
     get:
       operationId: getTask
       tags: [tasks]
-      summary: Get task details with subtasks
+      summary: Get task details
       parameters:
         - name: id
           in: path
@@ -379,88 +377,6 @@ paths:
       operationId: deleteTask
       tags: [tasks]
       summary: Delete a task
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      responses:
-        "204":
-          description: Deleted
-
-  /tasks/{taskId}/subtasks:
-    get:
-      operationId: listSubtasks
-      tags: [subtasks]
-      summary: List subtasks for a task
-      parameters:
-        - name: taskId
-          in: path
-          required: true
-          schema:
-            type: integer
-      responses:
-        "200":
-          description: List of subtasks
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/Subtask"
-    post:
-      operationId: createSubtask
-      tags: [subtasks]
-      summary: Create a subtask
-      parameters:
-        - name: taskId
-          in: path
-          required: true
-          schema:
-            type: integer
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/CreateSubtask"
-      responses:
-        "201":
-          description: Created subtask
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Subtask"
-
-  /subtasks/{id}:
-    put:
-      operationId: updateSubtask
-      tags: [subtasks]
-      summary: Update a subtask
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/UpdateSubtask"
-      responses:
-        "200":
-          description: Updated subtask
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Subtask"
-    delete:
-      operationId: deleteSubtask
-      tags: [subtasks]
-      summary: Delete a subtask
       parameters:
         - name: id
           in: path
@@ -545,7 +461,7 @@ paths:
     post:
       operationId: createTimeLog
       tags: [timeLogs]
-      summary: Log time against a task or subtask
+      summary: Log time against a task
       requestBody:
         required: true
         content:
@@ -978,14 +894,10 @@ components:
         plannedDuration:
           type: number
           nullable: true
-        subtasks:
-          type: array
-          items:
-            $ref: "#/components/schemas/Subtask"
 
     TaskDetail:
       type: object
-      required: [id, sprintId, title, type, status, priority, estimatedHours, actualHours, createdAt, subtasks, timeLogs]
+      required: [id, sprintId, title, type, status, priority, estimatedHours, actualHours, createdAt, timeLogs]
       properties:
         id:
           type: integer
@@ -1027,10 +939,6 @@ components:
         createdAt:
           type: string
           format: date-time
-        subtasks:
-          type: array
-          items:
-            $ref: "#/components/schemas/Subtask"
         timeLogs:
           type: array
           items:
@@ -1096,99 +1004,6 @@ components:
         plannedDuration:
           type: number
 
-    Subtask:
-      type: object
-      required: [id, taskId, title, type, status, priority, estimatedHours, actualHours, createdAt]
-      properties:
-        id:
-          type: integer
-        taskId:
-          type: integer
-        title:
-          type: string
-        type:
-          type: string
-          enum: [task, bug, story, improvement]
-        status:
-          type: string
-          enum: [todo, in_progress, done, blocked]
-        priority:
-          type: string
-          enum: [low, medium, high, critical]
-        ownerId:
-          type: integer
-          nullable: true
-        ownerName:
-          type: string
-          nullable: true
-        estimatedHours:
-          type: number
-        actualHours:
-          type: number
-        startDate:
-          type: string
-          format: date
-          nullable: true
-        endDate:
-          type: string
-          format: date
-          nullable: true
-        createdAt:
-          type: string
-          format: date-time
-
-    CreateSubtask:
-      type: object
-      required: [title]
-      properties:
-        title:
-          type: string
-        type:
-          type: string
-          enum: [task, bug, story, improvement]
-        status:
-          type: string
-          enum: [todo, in_progress, done, blocked]
-        priority:
-          type: string
-          enum: [low, medium, high, critical]
-        ownerId:
-          type: integer
-        estimatedHours:
-          type: number
-        startDate:
-          type: string
-          format: date
-        endDate:
-          type: string
-          format: date
-
-    UpdateSubtask:
-      type: object
-      properties:
-        title:
-          type: string
-        type:
-          type: string
-          enum: [task, bug, story, improvement]
-        status:
-          type: string
-          enum: [todo, in_progress, done, blocked]
-        priority:
-          type: string
-          enum: [low, medium, high, critical]
-        ownerId:
-          type: integer
-          nullable: true
-        estimatedHours:
-          type: number
-        startDate:
-          type: string
-          format: date
-        endDate:
-          type: string
-          format: date
-
     User:
       type: object
       required: [id, name, email, role, availableHoursPerWeek, createdAt]
@@ -1244,9 +1059,6 @@ components:
         taskId:
           type: integer
           nullable: true
-        subtaskId:
-          type: integer
-          nullable: true
         userId:
           type: integer
         userName:
@@ -1269,8 +1081,6 @@ components:
       required: [userId, hours, logDate]
       properties:
         taskId:
-          type: integer
-        subtaskId:
           type: integer
         userId:
           type: integer

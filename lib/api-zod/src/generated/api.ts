@@ -88,30 +88,6 @@ export const GetProjectResponse = zod.object({
               startDate: zod.coerce.date().nullish(),
               endDate: zod.coerce.date().nullish(),
               plannedDuration: zod.number().nullish(),
-              subtasks: zod
-                .array(
-                  zod.object({
-                    id: zod.number(),
-                    taskId: zod.number(),
-                    title: zod.string(),
-                    type: zod.enum(["task", "bug", "story", "improvement"]),
-                    status: zod.enum([
-                      "todo",
-                      "in_progress",
-                      "done",
-                      "blocked",
-                    ]),
-                    priority: zod.enum(["low", "medium", "high", "critical"]),
-                    ownerId: zod.number().nullish(),
-                    ownerName: zod.string().nullish(),
-                    estimatedHours: zod.number(),
-                    actualHours: zod.number(),
-                    startDate: zod.coerce.date().nullish(),
-                    endDate: zod.coerce.date().nullish(),
-                    createdAt: zod.coerce.date(),
-                  }),
-                )
-                .optional(),
             }),
           ),
         }),
@@ -334,7 +310,7 @@ export const CreateTaskBody = zod.object({
 });
 
 /**
- * @summary Get task details with subtasks
+ * @summary Get task details
  */
 export const GetTaskParams = zod.object({
   id: zod.coerce.number(),
@@ -356,28 +332,10 @@ export const GetTaskResponse = zod.object({
   endDate: zod.coerce.date().nullish(),
   plannedDuration: zod.number().nullish(),
   createdAt: zod.coerce.date(),
-  subtasks: zod.array(
-    zod.object({
-      id: zod.number(),
-      taskId: zod.number(),
-      title: zod.string(),
-      type: zod.enum(["task", "bug", "story", "improvement"]),
-      status: zod.enum(["todo", "in_progress", "done", "blocked"]),
-      priority: zod.enum(["low", "medium", "high", "critical"]),
-      ownerId: zod.number().nullish(),
-      ownerName: zod.string().nullish(),
-      estimatedHours: zod.number(),
-      actualHours: zod.number(),
-      startDate: zod.coerce.date().nullish(),
-      endDate: zod.coerce.date().nullish(),
-      createdAt: zod.coerce.date(),
-    }),
-  ),
   timeLogs: zod.array(
     zod.object({
       id: zod.number(),
       taskId: zod.number().nullish(),
-      subtaskId: zod.number().nullish(),
       userId: zod.number(),
       userName: zod.string().nullish(),
       hours: zod.number(),
@@ -430,89 +388,6 @@ export const UpdateTaskResponse = zod.object({
  * @summary Delete a task
  */
 export const DeleteTaskParams = zod.object({
-  id: zod.coerce.number(),
-});
-
-/**
- * @summary List subtasks for a task
- */
-export const ListSubtasksParams = zod.object({
-  taskId: zod.coerce.number(),
-});
-
-export const ListSubtasksResponseItem = zod.object({
-  id: zod.number(),
-  taskId: zod.number(),
-  title: zod.string(),
-  type: zod.enum(["task", "bug", "story", "improvement"]),
-  status: zod.enum(["todo", "in_progress", "done", "blocked"]),
-  priority: zod.enum(["low", "medium", "high", "critical"]),
-  ownerId: zod.number().nullish(),
-  ownerName: zod.string().nullish(),
-  estimatedHours: zod.number(),
-  actualHours: zod.number(),
-  startDate: zod.coerce.date().nullish(),
-  endDate: zod.coerce.date().nullish(),
-  createdAt: zod.coerce.date(),
-});
-export const ListSubtasksResponse = zod.array(ListSubtasksResponseItem);
-
-/**
- * @summary Create a subtask
- */
-export const CreateSubtaskParams = zod.object({
-  taskId: zod.coerce.number(),
-});
-
-export const CreateSubtaskBody = zod.object({
-  title: zod.string(),
-  type: zod.enum(["task", "bug", "story", "improvement"]).optional(),
-  status: zod.enum(["todo", "in_progress", "done", "blocked"]).optional(),
-  priority: zod.enum(["low", "medium", "high", "critical"]).optional(),
-  ownerId: zod.number().optional(),
-  estimatedHours: zod.number().optional(),
-  startDate: zod.coerce.date().optional(),
-  endDate: zod.coerce.date().optional(),
-});
-
-/**
- * @summary Update a subtask
- */
-export const UpdateSubtaskParams = zod.object({
-  id: zod.coerce.number(),
-});
-
-export const UpdateSubtaskBody = zod.object({
-  title: zod.string().optional(),
-  type: zod.enum(["task", "bug", "story", "improvement"]).optional(),
-  status: zod.enum(["todo", "in_progress", "done", "blocked"]).optional(),
-  priority: zod.enum(["low", "medium", "high", "critical"]).optional(),
-  ownerId: zod.number().nullish(),
-  estimatedHours: zod.number().optional(),
-  startDate: zod.coerce.date().optional(),
-  endDate: zod.coerce.date().optional(),
-});
-
-export const UpdateSubtaskResponse = zod.object({
-  id: zod.number(),
-  taskId: zod.number(),
-  title: zod.string(),
-  type: zod.enum(["task", "bug", "story", "improvement"]),
-  status: zod.enum(["todo", "in_progress", "done", "blocked"]),
-  priority: zod.enum(["low", "medium", "high", "critical"]),
-  ownerId: zod.number().nullish(),
-  ownerName: zod.string().nullish(),
-  estimatedHours: zod.number(),
-  actualHours: zod.number(),
-  startDate: zod.coerce.date().nullish(),
-  endDate: zod.coerce.date().nullish(),
-  createdAt: zod.coerce.date(),
-});
-
-/**
- * @summary Delete a subtask
- */
-export const DeleteSubtaskParams = zod.object({
   id: zod.coerce.number(),
 });
 
@@ -574,11 +449,10 @@ export const DeleteUserParams = zod.object({
 });
 
 /**
- * @summary Log time against a task or subtask
+ * @summary Log time against a task
  */
 export const CreateTimeLogBody = zod.object({
   taskId: zod.number().optional(),
-  subtaskId: zod.number().optional(),
   userId: zod.number(),
   hours: zod.number(),
   description: zod.string().optional(),

@@ -8,7 +8,6 @@
 
 export interface CreateTimeLog {
   taskId?: number;
-  subtaskId?: number;
   userId: number;
   hours: number;
   description?: string;

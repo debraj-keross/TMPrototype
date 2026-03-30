@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { eq, sql } from "drizzle-orm";
-import { db, projectsTable, epicsTable, sprintsTable, tasksTable, subtasksTable, usersTable, timeLogsTable } from "@workspace/db";
+import { db, projectsTable, epicsTable, sprintsTable, tasksTable, usersTable, timeLogsTable } from "@workspace/db";
 import {
   CreateProjectBody,
   UpdateProjectBody,
@@ -81,33 +81,7 @@ router.get("/projects/:id", async (req, res): Promise<void> => {
             .where(eq(tasksTable.sprintId, sprint.id))
             .orderBy(tasksTable.createdAt);
 
-          const tasksWithSubtasks = await Promise.all(
-            tasks.map(async (task) => {
-              const subtasks = await db
-                .select({
-                  id: subtasksTable.id,
-                  taskId: subtasksTable.taskId,
-                  title: subtasksTable.title,
-                  type: subtasksTable.type,
-                  status: subtasksTable.status,
-                  priority: subtasksTable.priority,
-                  ownerId: subtasksTable.ownerId,
-                  ownerName: usersTable.name,
-                  estimatedHours: subtasksTable.estimatedHours,
-                  startDate: subtasksTable.startDate,
-                  endDate: subtasksTable.endDate,
-                  actualHours: sql<number>`COALESCE((SELECT SUM(${timeLogsTable.hours}) FROM ${timeLogsTable} WHERE ${timeLogsTable.subtaskId} = ${subtasksTable.id}), 0)`,
-                  createdAt: subtasksTable.createdAt,
-                })
-                .from(subtasksTable)
-                .leftJoin(usersTable, eq(subtasksTable.ownerId, usersTable.id))
-                .where(eq(subtasksTable.taskId, task.id))
-                .orderBy(subtasksTable.createdAt);
-              return { ...task, subtasks };
-            })
-          );
-
-          return { ...sprint, tasks: tasksWithSubtasks };
+          return { ...sprint, tasks };
         })
       );
 
